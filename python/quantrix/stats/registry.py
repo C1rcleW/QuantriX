@@ -7,6 +7,7 @@ Usage:
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from quantrix.core.dataset import Dataset
@@ -21,6 +22,8 @@ from quantrix.stats.comparison import (
 from quantrix.stats.correlation import ChiSquare, PearsonCorrelation, SpearmanCorrelation
 from quantrix.stats.descriptive import Descriptives, Frequencies
 from quantrix.stats.regression import LinearRegression
+
+logger = logging.getLogger(__name__)
 
 _registry: dict[str, BaseStatMethod] = {}
 
@@ -74,5 +77,9 @@ def execute_analysis(
     try:
         result = method.execute(dataset, dv, ivs, **params)
         return result.to_dict()
-    except Exception as e:
-        return {"errors": [f"Execution failed: {e}"]}
+    except Exception:
+        logger.exception("Analysis method %s failed unexpectedly", method_name)
+        return {
+            "errors": ["Analysis failed due to an internal error."],
+            "internal_error": True,
+        }

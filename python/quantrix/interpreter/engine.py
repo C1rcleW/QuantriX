@@ -81,6 +81,7 @@ class ResultInterpreter:
                         "group_labels",
                         "n_groups",
                         "n",
+                        "n_total",
                         "n_valid",
                         "mode_pct",
                         "strength",
@@ -153,6 +154,11 @@ class ResultInterpreter:
             eta = self._finite(stats.get("eta_squared"))
             es_text = f", η² = {eta:.3f}" if eta is not None else ""
             return f"The comparison of {dv} across groups of {iv} was {sig_text}{es_text}."
+
+        elif method_name == "mann_whitney":
+            u = self._finite(stats.get("u_stat"))
+            u_text = f", U = {u:.1f}" if u is not None else ""
+            return f"The difference in {dv} between groups of {iv} was {p_text}{u_text}."
 
         elif method_name == "pearson_correlation":
             r = self._finite(stats.get("r"))

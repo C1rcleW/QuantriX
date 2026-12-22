@@ -109,13 +109,7 @@ class TestSpssReader:
 
     def test_missing_value_definition_detected(self):
         income = self.dataset.get_variable("income")
-        # pyreadstat >=1.3 may not round-trip missing_ranges metadata
-        # when written programmatically, but the data-level null conversion
-        # is verified by test_missing_count_from_data below.
-        # Accept either explicit definition or empty (data-level fallback).
-        assert (
-            income.missing_definition.discrete == [99.0] or income.missing_definition.discrete == []
-        )
+        assert income.missing_definition.discrete == [99.0]
 
     def test_missing_count_from_data(self):
         income = self.dataset.get_variable("income")

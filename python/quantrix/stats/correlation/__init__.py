@@ -8,7 +8,7 @@ from scipy import stats as sps  # type: ignore[import-untyped]
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.stats.base import BaseStatMethod, StatResult
-from quantrix.viz import bar, scatter
+from quantrix.viz import grouped_bar, scatter
 
 
 def _paired_numeric(
@@ -43,12 +43,12 @@ class PearsonCorrelation(BaseStatMethod):
             x, y = _paired_numeric(
                 self._get_column(dataset, dv), self._get_column(dataset, ivs[0])
             )
-        except Exception as e:
+        except Exception:
             return StatResult(
                 method_name=self.method_name,
                 method_family=self.method_family,
                 n_samples=0,
-                errors=[f"Both variables must be numeric: {e}"],
+                errors=["Both variables must be numeric."],
             )
         n = len(x)
         if n < 3:
@@ -118,12 +118,12 @@ class SpearmanCorrelation(BaseStatMethod):
             x, y = _paired_numeric(
                 self._get_column(dataset, dv), self._get_column(dataset, ivs[0])
             )
-        except Exception as e:
+        except Exception:
             return StatResult(
                 method_name=self.method_name,
                 method_family=self.method_family,
                 n_samples=0,
-                errors=[f"Both variables must be numeric: {e}"],
+                errors=["Both variables must be numeric."],
             )
         n = len(x)
         if n < 3:
@@ -207,31 +207,61 @@ class ChiSquare(BaseStatMethod):
             .pivot(values="len", index=ivs[0].name, on=dv.name)
             .fill_null(0)
         )
+        index_col = pivot.columns[0]
+        ordered_cols = [index_col, *sorted(pivot.columns[1:])]
+        pivot = pivot.sort(index_col).select(ordered_cols)
         observed = pivot.select(pivot.columns[1:]).to_numpy()
-        chi2, p, dof, expected = sps.chi2_contingency(observed)
+        # Primary statistic: uncorrected Pearson chi-square (SPSS main row).
+        chi2, p, dof, _ = sps.chi2_contingency(observed, correction=False)
+        statistics: dict[str, Any] = {
+            "chi_squared": chi2,
+            "p_value": p,
+            "df": dof,
+            "n": n,
+        }
+        if observed.shape == (2, 2):
+            # Yates continuity correction reported separately for 2x2 tables.
+            chi2_yates, p_yates, _, _ = sps.chi2_contingency(observed, correction=True)
+            statistics["chi_squared_yates"] = chi2_yates
+            statistics["p_value_yates"] = p_yates
         cramer = (chi2 / (n * (min(observed.shape) - 1))) ** 0.5 if min(observed.shape) > 1 else 0
         sig = self._format_p(p)
-        rows = [[str(r[0])] + [str(v) for v in r[1:]] for r in pivot.iter_rows()]
-        cats = pivot.columns[1:]
-        series = [{"name": str(row[0]), "data": [int(v) if str(v).isdigit() else 0 for v in row[1:]]} for row in rows]
+        raw_rows = [list(row) for row in pivot.iter_rows()]
+        rows = [[str(v) for v in row] for row in raw_rows]
+        iv_cats = [str(row[0]) for row in raw_rows]
+        dv_cats = [str(c) for c in pivot.columns[1:]]
+        series = [
+            {
+                "name": dv_cats[j],
+                "data": [int(row[1 + j]) for row in raw_rows],
+            }
+            for j in range(len(dv_cats))
+        ]
         return StatResult(
             method_name=self.method_name,
             method_family=self.method_family,
             n_samples=n,
             dv_label=dv.display_name,
             iv_label=ivs[0].display_name,
-            statistics={"chi_squared": chi2, "p_value": p, "df": dof, "n": n},
+            statistics=statistics,
             effect_sizes={"cramers_v": cramer},
             tables=[
                 {
                     "title": f"Crosstab: {dv.display_name} x {ivs[0].display_name}",
-                    "columns": [ivs[0].name] + [str(c) for c in pivot.columns[1:]],
+                    "columns": [ivs[0].name, *dv_cats],
                     "rows": rows,
                 }
             ],
             sig_text=f"chisq({dof})={chi2:.2f}, {sig}",
             effect_size_text=f"Cramer V={cramer:.3f}",
             misc={"n": n},
-            charts=[bar([str(c) for c in cats], [int(sum(s["data"])) if isinstance(s["data"], list) else 0 for s in series],
-                f"{dv.display_name} x {ivs[0].display_name}", ivs[0].display_name, "Count")],
+            charts=[
+                grouped_bar(
+                    iv_cats,
+                    series,
+                    f"{dv.display_name} by {ivs[0].display_name}",
+                    ivs[0].display_name,
+                    "Count",
+                )
+            ],
         )

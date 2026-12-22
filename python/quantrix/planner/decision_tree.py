@@ -175,12 +175,11 @@ class DecisionTree:
                         reason=f"Comparing a continuous outcome between {n_groups} groups.",
                         assumptions=[
                             "Normality: dependent variable should be approximately normal in each group.",
-                            "Homogeneity of variance: Levene's test p > .05.",
+                            "Homogeneity of variance: group SDs should be similar (checked with an SD-ratio heuristic).",
                             "Independence: observations must be independent.",
                         ],
                         alternatives=[
                             "Mann-Whitney U test (nonparametric)",
-                            "Welch's t-test (unequal variances)",
                         ],
                     )
                 )
@@ -208,12 +207,11 @@ class DecisionTree:
                         reason=f"Comparing a continuous outcome across {n_groups} groups.",
                         assumptions=[
                             "Normality: dependent variable should be approximately normal in each group.",
-                            "Homogeneity of variance: Levene's test p > .05.",
+                            "Homogeneity of variance: group SDs should be similar (checked with an SD-ratio heuristic).",
                             "Independence of observations.",
                         ],
                         alternatives=[
                             "Kruskal-Wallis test (nonparametric)",
-                            "Welch's ANOVA (unequal variances)",
                         ],
                     )
                 )

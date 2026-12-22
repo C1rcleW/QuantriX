@@ -39,8 +39,11 @@ class HomogeneityRule(SafetyRule):
         if dv_col not in df.columns or iv_col not in df.columns:
             return warnings
 
-        # Compute SD per group
-        groups = df.group_by(iv_col).agg(
+        # Compute SD per group on complete cases (null DV/IV excluded).
+        valid = df.filter(
+            pl.col(dv_col).is_not_null() & pl.col(iv_col).is_not_null()
+        )
+        groups = valid.group_by(iv_col).agg(
             [
                 pl.col(dv_col).std().alias("sd"),
                 pl.col(dv_col).count().alias("n"),
@@ -63,7 +66,10 @@ class HomogeneityRule(SafetyRule):
                         f"while another has SD={max_sd:.1f}. "
                         "Homogeneity of variance is violated."
                     ),
-                    suggestion="Consider Welch's t-test, which does not assume equal variances.",
+                    suggestion=(
+                        "Interpret the pooled-variance test with caution; "
+                        "consider a nonparametric alternative (Mann-Whitney U / Kruskal-Wallis)."
+                    ),
                     variable_names=[dv_col, iv_col],
                 )
             )
@@ -77,8 +83,8 @@ class HomogeneityRule(SafetyRule):
                         f"(max/min = {max_sd / min_sd:.1f}, threshold={_MAX_SD_RATIO})."
                     ),
                     suggestion=(
-                        "Consider Welch's t-test or Welch's ANOVA, "
-                        "which do not assume equal variances."
+                        "Interpret the pooled-variance test with caution; "
+                        "consider a nonparametric alternative (Mann-Whitney U / Kruskal-Wallis)."
                     ),
                     variable_names=[dv_col, iv_col],
                 )

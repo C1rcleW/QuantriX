@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from quantrix.safety.engine import create_default_safety_net
@@ -32,8 +32,11 @@ def run_safety_check(request: SafetyCheckRequest) -> dict[str, Any]:
     dataset = get_dataset(request.dataset_id)
 
     # Resolve variables
-    dv = dataset.get_variable(request.dependent) if request.dependent else None
-    ivs = [dataset.get_variable(name) for name in request.independents]
+    try:
+        dv = dataset.get_variable(request.dependent) if request.dependent else None
+        ivs = [dataset.get_variable(name) for name in request.independents]
+    except KeyError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
     net = create_default_safety_net()
     report = net.check(request.method_name, dv, ivs, dataset)

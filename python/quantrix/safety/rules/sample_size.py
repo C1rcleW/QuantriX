@@ -43,6 +43,8 @@ class SampleSizeRule(SafetyRule):
             return warnings
 
         n_total = dataset.n_rows
+        if dv is not None and dv.name in df.columns:
+            n_total = int(df[dv.name].is_not_null().sum())
         min_n = _MIN_N.get(method_name)
 
         if min_n is not None and n_total < min_n:
@@ -58,11 +60,15 @@ class SampleSizeRule(SafetyRule):
                 )
             )
 
-        # Per-group check for group comparison methods
+        # Per-group check for group comparison methods (complete cases only).
         if method_name in ("independent_ttest", "oneway_anova", "mann_whitney", "kruskal_wallis") and ivs and df is not None:
             group_col = ivs[0].name
             if group_col in df.columns:
-                counts = df[group_col].value_counts()
+                mask = df[group_col].is_not_null()
+                if dv is not None and dv.name in df.columns:
+                    mask = mask & df[dv.name].is_not_null()
+                valid = df.filter(mask)
+                counts = valid[group_col].value_counts()
                 small_groups = [
                     (row[0], row[1]) for row in counts.rows() if row[1] < _MIN_PER_GROUP
                 ]
@@ -72,7 +78,7 @@ class SampleSizeRule(SafetyRule):
                             rule_name=self.rule_name,
                             severity="error",
                             message=(
-                                f"Group '{group_val}' has only {count} observation(s), "
+                                f"Group '{group_val}' has only {count} valid observation(s), "
                                 f"below the minimum of {_MIN_PER_GROUP}."
                             ),
                             suggestion="Consider merging small groups or using a nonparametric test.",

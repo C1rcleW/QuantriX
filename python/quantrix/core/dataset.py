@@ -6,7 +6,7 @@ Every module reads from Dataset; every reader produces one.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
@@ -45,7 +45,7 @@ class Dataset(BaseModel):
     data: pl.DataFrame | None = Field(default=None, exclude=True)
 
     # Provenance
-    imported_at: datetime = Field(default_factory=datetime.utcnow)
+    imported_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def variable_names(self) -> list[str]:

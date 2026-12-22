@@ -39,7 +39,7 @@ register(
     """\
 ## Descriptive Statistics for **{dv_label}**
 
-{dv_label} was measured on {n} observations (valid: {n_valid}, missing: {missing_count}, {missing_pct:.1f}%).
+{dv_label} was measured on {n_total} observations (valid: {n_valid}, missing: {missing_count}, {missing_pct:.1f}%).
 
 The average {dv_label} was **{mean:.2f}** (SD = {std_dev:.2f}), \
 ranging from {min_val:.2f} to {max_val:.2f}.
@@ -92,7 +92,6 @@ A one-way ANOVA was conducted to compare {dv_label} across \
 {group_table}
 
 {effect_size_text}
-{posthoc_note}
 """,
 )
 
@@ -135,7 +134,7 @@ A Pearson correlation was computed to assess the linear relationship \
 between {dv_label} and {iv_label}.
 
 There was a **{strength} {direction}** correlation between the two \
-variables, r({df}) = {r:.3f}, {sig_text}.
+variables, {sig_text}.
 """,
 )
 
@@ -147,10 +146,8 @@ register(
 A Spearman rank-order correlation was computed to assess the monotonic \
 relationship between {dv_label} and {iv_label}.
 
-There was a **{strength} {direction}** correlation, \
-ρ({n}) = {rho:.3f}, {sig_text}.
-
-{note}
+There was a **{strength} {direction}** monotonic correlation between \
+the two variables, {sig_text}.
 """,
 )
 
@@ -164,7 +161,6 @@ relationship between {dv_label} and {iv_label}.
 
 {sig_text}
 
-{cell_note}
 {effect_size_text}
 """,
 )

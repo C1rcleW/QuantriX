@@ -6,16 +6,24 @@ Does not remove them — only warns the researcher.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import polars as pl
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
+from quantrix.core.numerics import quantile_linear
 from quantrix.safety.engine import SafetyRule, SafetyWarning
 
 _IQR_MULTIPLIER: float = 1.5
 _MIN_OUTLIER_PCT: float = 5.0  # Only warn if >5% of values are outliers
+
+
+def _most_common_value(col: pl.Series) -> Any:
+    """Most frequent value; ties are broken deterministically (smallest value)."""
+    modes = col.mode().sort()
+    return modes[0] if len(modes) > 0 else col[0]
 
 
 class OutlierRule(SafetyRule):
@@ -39,20 +47,21 @@ class OutlierRule(SafetyRule):
             return warnings
 
         col: Any = df[dv.name].drop_nulls().cast(pl.Float64)
-        if len(col) < 4:
+        values = [float(v) for v in col.to_list() if math.isfinite(float(v))]
+        if len(values) < 4:
             return warnings
 
-        q1 = col.quantile(0.25)
-        q3 = col.quantile(0.75)
+        col = pl.Series(dv.name, values, dtype=pl.Float64)
+        q1 = quantile_linear(values, 0.25)
+        q3 = quantile_linear(values, 0.75)
         iqr = q3 - q1
 
         if iqr == 0:
             # All values identical or nearly so — flag anything different
-            mode_val = col.mode().item() if len(col.mode()) > 0 else col[0]
+            mode_val = _most_common_value(col)
             outlier_mask = col != mode_val
             n_outliers = int(outlier_mask.sum())
             if n_outliers > 0:
-                dv.outlier_count = n_outliers
                 outlier_pct = n_outliers / len(col) * 100
                 if outlier_pct > _MIN_OUTLIER_PCT:
                     warnings.append(
@@ -76,9 +85,6 @@ class OutlierRule(SafetyRule):
         outlier_mask = (col < lower) | (col > upper)
         n_outliers = int(outlier_mask.sum())
         outlier_pct = n_outliers / len(col) * 100
-
-        if n_outliers > 0:
-            dv.outlier_count = n_outliers
 
         if outlier_pct > _MIN_OUTLIER_PCT:
             warnings.append(

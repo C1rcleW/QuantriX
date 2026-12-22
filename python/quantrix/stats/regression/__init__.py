@@ -64,6 +64,19 @@ class LinearRegression(BaseStatMethod):
                 errors=[f"Variables not found: {', '.join(missing_columns)}"],
             )
 
+        iv_names = [v.name for v in ivs]
+        duplicates = sorted({name for name in iv_names if iv_names.count(name) > 1})
+        if duplicates:
+            return StatResult(
+                method_name=self.method_name,
+                method_family=self.method_family,
+                n_samples=0,
+                errors=[
+                    f"Duplicate predictor(s) selected: {', '.join(duplicates)}. "
+                    "Each variable can appear only once."
+                ],
+            )
+
         mask = df[dv.name].is_not_null()
         for iv in ivs:
             mask = mask & df[iv.name].is_not_null()
@@ -79,12 +92,12 @@ class LinearRegression(BaseStatMethod):
 
         try:
             y = frame[dv.name].cast(pl.Float64).to_numpy()
-        except Exception as e:
+        except Exception:
             return StatResult(
                 method_name=self.method_name,
                 method_family=self.method_family,
                 n_samples=n,
-                errors=[f"Dependent variable must be numeric: {e}"],
+                errors=["Dependent variable must be numeric."],
             )
 
         design_exprs: list[pl.Expr] = []
@@ -133,12 +146,12 @@ class LinearRegression(BaseStatMethod):
                     design_names.append(f"{iv.display_name} [{category}]")
 
             design = frame.select(design_exprs).to_numpy()
-        except Exception as e:
+        except Exception:
             return StatResult(
                 method_name=self.method_name,
                 method_family=self.method_family,
                 n_samples=n,
-                errors=[f"Failed to build design matrix: {e}"],
+                errors=["Failed to build design matrix."],
             )
 
         coef_names = ["(Intercept)", *design_names]
@@ -155,12 +168,12 @@ class LinearRegression(BaseStatMethod):
         try:
             X = sm.add_constant(design)
             model = sm.OLS(y, X).fit()
-        except Exception as e:
+        except Exception:
             return StatResult(
                 method_name=self.method_name,
                 method_family=self.method_family,
                 n_samples=n,
-                errors=[f"Regression failed: {e}"],
+                errors=["Regression failed."],
             )
 
         r2 = _finite_float(model.rsquared, 0.0)
@@ -275,7 +288,9 @@ class LinearRegression(BaseStatMethod):
                 "df_model": dm,
                 "df_residual": dr,
                 "predictor_list": predictor_list,
-                "coefficient_table": "",
+                "coefficient_table": self._markdown_table(
+                    ["Predictor", "B", "SE", "t", "p"], rows
+                ),
             },
             charts=charts,
         )

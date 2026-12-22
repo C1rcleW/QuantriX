@@ -89,3 +89,18 @@ class TestMissingDetector:
         vars_list: list[VariableMetadata] = []
         detector.analyze(vars_list, df)
         assert vars_list == []
+
+    def test_high_missing_does_not_leak_to_other_variables(self, detector):
+        df = pl.DataFrame(
+            {
+                "sparse": [1, None, None, None, None],  # 80% missing
+                "dense": [1.0, 2.0, 3.0, None, 5.0],  # 20% missing
+            }
+        )
+        vars_list = [
+            VariableMetadata(name="sparse"),
+            VariableMetadata(name="dense"),
+        ]
+        detector.analyze(vars_list, df)
+        assert vars_list[0].missing_pattern == MissingPattern.MNAR
+        assert vars_list[1].missing_pattern == MissingPattern.MAR

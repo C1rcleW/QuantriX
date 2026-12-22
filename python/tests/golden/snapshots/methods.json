@@ -2,26 +2,36 @@
   "chi_square": {
     "charts": [
       {
-        "chart_type": "bar",
+        "chart_type": "grouped_bar",
         "data": [
+          "A",
+          "B"
+        ],
+        "series": [
           {
-            "name": "P",
-            "value": 12
+            "data": [
+              10,
+              4
+            ],
+            "name": "P"
           },
           {
-            "name": "Q",
-            "value": 12
+            "data": [
+              2,
+              8
+            ],
+            "name": "Q"
           }
         ],
-        "title": "cat x g2",
+        "title": "cat by g2",
         "x_label": "g2",
         "y_label": "Count"
       }
     ],
     "dv_label": "cat",
-    "effect_size_text": "Cramer V=0.423",
+    "effect_size_text": "Cramer V=0.507",
     "effect_sizes": {
-      "cramers_v": 0.4225771273642583
+      "cramers_v": 0.50709255283711
     },
     "errors": [],
     "group_labels": [],
@@ -32,12 +42,14 @@
       "n": 24
     },
     "n_samples": 24,
-    "sig_text": "chisq(1)=4.29, p = 0.038",
+    "sig_text": "chisq(1)=6.17, p = 0.013",
     "statistics": {
-      "chi_squared": 4.285714285714286,
+      "chi_squared": 6.171428571428572,
+      "chi_squared_yates": 4.285714285714286,
       "df": 1,
       "n": 24,
-      "p_value": 0.03843393023678176
+      "p_value": 0.012982972930050131,
+      "p_value_yates": 0.03843393023678176
     },
     "tables": [
       {
@@ -570,6 +582,7 @@
       "missing_count": 0,
       "missing_pct": 0.0,
       "n": 24,
+      "n_total": 24,
       "n_valid": 24,
       "skewness_text": "",
       "std_dev": 7.0710678118654755
@@ -583,9 +596,10 @@
       "min": 1.0,
       "missing_count": 0,
       "n": 24,
+      "n_total": 24,
       "n_valid": 24,
-      "q1": 7.0,
-      "q3": 18.0,
+      "q1": 6.75,
+      "q3": 18.25,
       "skewness": 0.0,
       "std_dev": 7.0710678118654755
     },
@@ -614,7 +628,7 @@
           ],
           [
             "Q1",
-            7.0
+            6.75
           ],
           [
             "Median",
@@ -622,7 +636,7 @@
           ],
           [
             "Q3",
-            18.0
+            18.25
           ],
           [
             "Max",
@@ -666,7 +680,8 @@
       "mode_count": 14,
       "mode_pct": 58.3,
       "n": 24,
-      "n_categories": 2
+      "n_categories": 2,
+      "n_total": 24
     },
     "n_samples": 24,
     "sig_text": "N=24, 2 categories",
@@ -707,12 +722,12 @@
           {
             "max": 12.0,
             "mean": 6.5,
-            "median": 7.0,
+            "median": 6.5,
             "min": 1.0,
             "name": "A",
             "outliers": [],
-            "q1": 4.0,
-            "q3": 10.0,
+            "q1": 3.75,
+            "q3": 9.25,
             "sd": 3.6056,
             "whisker_high": 12.0,
             "whisker_low": 1.0
@@ -720,12 +735,12 @@
           {
             "max": 24.0,
             "mean": 18.5,
-            "median": 19.0,
+            "median": 18.5,
             "min": 13.0,
             "name": "B",
             "outliers": [],
-            "q1": 16.0,
-            "q3": 22.0,
+            "q1": 15.75,
+            "q3": 21.25,
             "sd": 3.6056,
             "whisker_high": 24.0,
             "whisker_low": 13.0
@@ -797,7 +812,7 @@
       "mean2": 18.5,
       "n1": 12,
       "n2": 12,
-      "p_value": 4.3094806491968886e-08,
+      "p_value": 4.309480649196888e-08,
       "sd1": 3.605551275463989,
       "sd2": 3.605551275463989,
       "t_stat": -8.152394645841092
@@ -836,12 +851,12 @@
           {
             "max": 22.0,
             "mean": 11.5,
-            "median": 13.0,
+            "median": 11.5,
             "min": 1.0,
             "name": "A",
             "outliers": [],
-            "q1": 7.0,
-            "q3": 19.0,
+            "q1": 6.25,
+            "q3": 16.75,
             "sd": 7.3485,
             "whisker_high": 22.0,
             "whisker_low": 1.0
@@ -849,12 +864,12 @@
           {
             "max": 23.0,
             "mean": 12.5,
-            "median": 14.0,
+            "median": 12.5,
             "min": 2.0,
             "name": "B",
             "outliers": [],
-            "q1": 8.0,
-            "q3": 20.0,
+            "q1": 7.25,
+            "q3": 17.75,
             "sd": 7.3485,
             "whisker_high": 23.0,
             "whisker_low": 2.0
@@ -862,12 +877,12 @@
           {
             "max": 24.0,
             "mean": 13.5,
-            "median": 15.0,
+            "median": 13.5,
             "min": 3.0,
             "name": "C",
             "outliers": [],
-            "q1": 9.0,
-            "q3": 21.0,
+            "q1": 8.25,
+            "q3": 18.75,
             "sd": 7.3485,
             "whisker_high": 24.0,
             "whisker_low": 3.0
@@ -1166,10 +1181,10 @@
     "method_family": "regression",
     "method_name": "linear_regression",
     "misc": {
-      "coefficient_table": "",
+      "coefficient_table": "| Predictor | B | SE | t | p |\n|---|---|---|---|---|\n| (Intercept) | 1.5457 | 0.5702 | t=2.71 | p = 0.013 |\n| x | 2.0383 | 0.0399 | t=51.08 | p < .001 |",
       "df_model": 1,
       "df_residual": 22,
-      "f_stat": 2608.784633499031,
+      "f_stat": 2608.7846334990327,
       "predictor_list": "x",
       "r_squared": 0.9916374758618157,
       "r_squared_adj": 0.9912573611282619,
@@ -1180,9 +1195,9 @@
     "statistics": {
       "df_model": 1,
       "df_residual": 22,
-      "f_stat": 2608.784633499031,
+      "f_stat": 2608.7846334990327,
       "n": 24,
-      "p_value": 2.361443366380888e-24,
+      "p_value": 2.3614433663808687e-24,
       "r_squared": 0.9916374758618157,
       "r_squared_adj": 0.9912573611282619
     },
@@ -1223,12 +1238,12 @@
           {
             "max": 28.65,
             "mean": 15.1,
-            "median": 15.75,
+            "median": 15.1,
             "min": 1.55,
             "name": "A",
             "outliers": [],
-            "q1": 9.95,
-            "q3": 22.85,
+            "q1": 9.3,
+            "q3": 20.9,
             "sd": 8.1346,
             "whisker_high": 28.65,
             "whisker_low": 1.55
@@ -1236,12 +1251,12 @@
           {
             "max": 50.55,
             "mean": 38.95,
-            "median": 40.25,
+            "median": 38.95,
             "min": 27.35,
             "name": "B",
             "outliers": [],
-            "q1": 33.15,
-            "q3": 46.05,
+            "q1": 32.825,
+            "q3": 45.075,
             "sd": 7.8484,
             "whisker_high": 50.55,
             "whisker_low": 27.35
@@ -1263,7 +1278,7 @@
     "method_family": "regression",
     "method_name": "linear_regression",
     "misc": {
-      "coefficient_table": "",
+      "coefficient_table": "| Predictor | B | SE | t | p |\n|---|---|---|---|---|\n| (Intercept) | 15.1 | 2.3073 | t=6.54 | p < .001 |\n| g2 [B] | 23.85 | 3.263 | t=7.31 | p < .001 |",
       "df_model": 1,
       "df_residual": 22,
       "f_stat": 53.42386424276922,
@@ -1279,7 +1294,7 @@
       "df_residual": 22,
       "f_stat": 53.42386424276922,
       "n": 24,
-      "p_value": 2.5559618790644804e-07,
+      "p_value": 2.5559618790644794e-07,
       "r_squared": 0.7083151304845918,
       "r_squared_adj": 0.6950567273248005
     },
@@ -1440,10 +1455,10 @@
     "method_family": "regression",
     "method_name": "linear_regression",
     "misc": {
-      "coefficient_table": "",
+      "coefficient_table": "| Predictor | B | SE | t | p |\n|---|---|---|---|---|\n| (Intercept) | 0.8523 | 0.587 | t=1.45 | p = 0.161 |\n| g2 [B] | -2.4535 | 0.9996 | t=-2.45 | p = 0.023 |\n| x | 2.192 | 0.0722 | t=30.36 | p < .001 |",
       "df_model": 2,
       "df_residual": 21,
-      "f_stat": 1605.2972901444898,
+      "f_stat": 1605.2972901444887,
       "predictor_list": "g2 [B], x",
       "r_squared": 0.9935016601005309,
       "r_squared_adj": 0.9928827705862957,
@@ -1454,9 +1469,9 @@
     "statistics": {
       "df_model": 2,
       "df_residual": 21,
-      "f_stat": 1605.2972901444898,
+      "f_stat": 1605.2972901444887,
       "n": 24,
-      "p_value": 1.082493876048083e-23,
+      "p_value": 1.0824938760480941e-23,
       "r_squared": 0.9935016601005309,
       "r_squared_adj": 0.9928827705862957
     },
@@ -1624,10 +1639,10 @@
     "method_family": "regression",
     "method_name": "linear_regression",
     "misc": {
-      "coefficient_table": "",
+      "coefficient_table": "| Predictor | B | SE | t | p |\n|---|---|---|---|---|\n| (Intercept) | -0.2166 | 0.3402 | t=-0.64 | p = 0.531 |\n| x | 2.009 | 0.0194 | t=103.63 | p < .001 |\n| x2 | 0.3154 | 0.0364 | t=8.67 | p < .001 |",
       "df_model": 2,
       "df_residual": 21,
-      "f_stat": 5739.073364197546,
+      "f_stat": 5739.0733641975485,
       "predictor_list": "x, x2",
       "r_squared": 0.9981737775422811,
       "r_squared_adj": 0.9979998515939269,
@@ -1638,9 +1653,9 @@
     "statistics": {
       "df_model": 2,
       "df_residual": 21,
-      "f_stat": 5739.073364197546,
+      "f_stat": 5739.0733641975485,
       "n": 24,
-      "p_value": 1.763248938711064e-29,
+      "p_value": 1.7632489387110468e-29,
       "r_squared": 0.9981737775422811,
       "r_squared_adj": 0.9979998515939269
     },
@@ -1688,12 +1703,12 @@
           {
             "max": 12.0,
             "mean": 6.5,
-            "median": 7.0,
+            "median": 6.5,
             "min": 1.0,
             "name": "A",
             "outliers": [],
-            "q1": 4.0,
-            "q3": 10.0,
+            "q1": 3.75,
+            "q3": 9.25,
             "sd": 3.6056,
             "whisker_high": 12.0,
             "whisker_low": 1.0
@@ -1701,12 +1716,12 @@
           {
             "max": 24.0,
             "mean": 18.5,
-            "median": 19.0,
+            "median": 18.5,
             "min": 13.0,
             "name": "B",
             "outliers": [],
-            "q1": 16.0,
-            "q3": 22.0,
+            "q1": 15.75,
+            "q3": 21.25,
             "sd": 3.6056,
             "whisker_high": 24.0,
             "whisker_low": 13.0
@@ -1747,12 +1762,12 @@
           {
             "max": 22.0,
             "mean": 11.5,
-            "median": 13.0,
+            "median": 11.5,
             "min": 1.0,
             "name": "A",
             "outliers": [],
-            "q1": 7.0,
-            "q3": 19.0,
+            "q1": 6.25,
+            "q3": 16.75,
             "sd": 7.3485,
             "whisker_high": 22.0,
             "whisker_low": 1.0
@@ -1760,12 +1775,12 @@
           {
             "max": 23.0,
             "mean": 12.5,
-            "median": 14.0,
+            "median": 12.5,
             "min": 2.0,
             "name": "B",
             "outliers": [],
-            "q1": 8.0,
-            "q3": 20.0,
+            "q1": 7.25,
+            "q3": 17.75,
             "sd": 7.3485,
             "whisker_high": 23.0,
             "whisker_low": 2.0
@@ -1773,12 +1788,12 @@
           {
             "max": 24.0,
             "mean": 13.5,
-            "median": 15.0,
+            "median": 13.5,
             "min": 3.0,
             "name": "C",
             "outliers": [],
-            "q1": 9.0,
-            "q3": 21.0,
+            "q1": 8.25,
+            "q3": 18.75,
             "sd": 7.3485,
             "whisker_high": 24.0,
             "whisker_low": 3.0
@@ -1827,7 +1842,7 @@
     "method_family": "comparison",
     "method_name": "oneway_anova",
     "misc": {
-      "group_table": "",
+      "group_table": "| Group | N | Mean | SD |\n|---|---|---|---|\n| A | 8 | 11.5 | 7.35 |\n| B | 8 | 12.5 | 7.35 |\n| C | 8 | 13.5 | 7.35 |",
       "n_groups": 3
     },
     "n_samples": 24,
@@ -2144,7 +2159,7 @@
     "sig_text": "rho=0.995, p < .001",
     "statistics": {
       "n": 24,
-      "p_value": 2.622501591524753e-23,
+      "p_value": 2.6225015915247548e-23,
       "rho": 0.994782608695652
     },
     "tables": []

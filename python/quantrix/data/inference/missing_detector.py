@@ -64,16 +64,15 @@ class MissingDetector:
         total_cells = n_total * max(len(variables), 1)
         overall_rate = total_missing / total_cells * 100 if total_cells > 0 else 0.0
 
-        # Per-variable missing rate
-        max_rate = max((v.missing_percentage for v in variables), default=0.0)
-
+        # Per-variable missing rate drives the heuristic below; the overall
+        # rate is only used for the MCAR/MAR distinction.
         # Simple heuristic classification
         for var in variables:
             if var.missing_count == 0:
                 var.missing_pattern = MissingPattern.UNKNOWN
                 continue
 
-            if max_rate > 20.0:
+            if var.missing_percentage > 20.0:
                 # High missing rate suggests systematic missingness
                 var.missing_pattern = MissingPattern.MNAR
             elif overall_rate < 5.0:

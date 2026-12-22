@@ -39,7 +39,8 @@ class IndependentTTest(BaseStatMethod):
             )
         g1 = col.filter(mask & (group_col == groups[0])).to_numpy()
         g2 = col.filter(mask & (group_col == groups[1])).to_numpy()
-        t, p = sps.ttest_ind(g1, g2)
+        # Student's t-test (equal_var=True), df = n1 + n2 - 2.
+        t, p = sps.ttest_ind(g1, g2, equal_var=True)
         n1, n2 = len(g1), len(g2)
         m1, m2 = g1.mean(), g2.mean()
         s1, s2 = g1.std(ddof=1), g2.std(ddof=1)
@@ -161,7 +162,12 @@ class OneWayANOVA(BaseStatMethod):
             ],
             sig_text=f"F({len(groups) - 1},{n_total - len(groups)})={f_stat:.3f}, {sig}",
             effect_size_text="",
-            misc={"n_groups": len(groups), "group_table": ""},
+            misc={
+                "n_groups": len(groups),
+                "group_table": self._markdown_table(
+                    ["Group", "N", "Mean", "SD"], rows
+                ),
+            },
             charts=[
                 box_plot(bp_data, f"{dv.display_name} by {ivs[0].display_name}", ivs[0].display_name, dv.display_name),
                 grouped_bar(gb_cats, gb_data, f"Mean {dv.display_name} by {ivs[0].display_name}", ivs[0].display_name, dv.display_name),

@@ -97,10 +97,20 @@ class BaseStatMethod:
     @staticmethod
     def _cohens_d(mean1: float, mean2: float, sd1: float, sd2: float, n1: int, n2: int) -> float:
         """Cohen's d for independent groups with pooled SD."""
+        if n1 + n2 - 2 <= 0:
+            return 0.0
         pooled_sd = float((((n1 - 1) * sd1**2 + (n2 - 1) * sd2**2) / (n1 + n2 - 2)) ** 0.5)
         if pooled_sd == 0:
             return 0.0
         return float(abs(mean1 - mean2) / pooled_sd)
+
+    @staticmethod
+    def _markdown_table(columns: list[str], rows: list[list[object]]) -> str:
+        """Render a simple GitHub-flavoured markdown table."""
+        header = "| " + " | ".join(str(c) for c in columns) + " |"
+        divider = "|" + "|".join("---" for _ in columns) + "|"
+        body = ["| " + " | ".join(str(cell) for cell in row) + " |" for row in rows]
+        return "\n".join([header, divider, *body])
 
     @staticmethod
     def _cohens_d_interpretation(d: float) -> str:

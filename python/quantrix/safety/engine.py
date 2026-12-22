@@ -17,11 +17,14 @@ Each rule returns a list of SafetyWarning. The engine collects them all.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -137,12 +140,16 @@ class SafetyNet:
                         report.warnings.append(w)
                     else:
                         report.passed.append(w)
-            except Exception as e:
+            except Exception:
+                logger.exception("Safety rule %s failed", rule.rule_name)
                 report.errors.append(
                     SafetyWarning(
                         rule_name=rule.rule_name,
                         severity="error",
-                        message=f"Rule execution failed: {e}",
+                        message=(
+                            f"Safety rule '{rule.rule_name}' could not evaluate this "
+                            "analysis; analysis is blocked until the check succeeds."
+                        ),
                     )
                 )
 

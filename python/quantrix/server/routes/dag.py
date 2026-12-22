@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from quantrix.dag.exporters.python import export_python
@@ -46,11 +46,10 @@ def export_dag(request: ExportRequest) -> ExportResponse:
         "python": export_python,
         "r": export_r,
         "syntax": export_syntax,
+        "spss": export_syntax,
     }
     exporter = exporters.get(request.language)
     if exporter is None:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=400, detail=f"Unsupported language: {request.language}")
 
     code = exporter(dag, request.dataset_name)

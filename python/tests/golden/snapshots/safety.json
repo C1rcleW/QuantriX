@@ -43,7 +43,7 @@
   "small_group_error": {
     "errors": [
       {
-        "message": "Group 'A' has only 1 observation(s), below the minimum of 3.",
+        "message": "Group 'A' has only 1 valid observation(s), below the minimum of 3.",
         "rule": "sample_size",
         "severity": "error",
         "suggestion": "Consider merging small groups or using a nonparametric test.",

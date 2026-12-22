@@ -10,9 +10,12 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from quantrix.core.numerics import quantile_linear
+
 
 def _compute_kde(values: list[float], n_points: int = 100) -> tuple[list[float], list[float]]:
     """Compute kernel density estimate using Gaussian kernel and Scott's bandwidth."""
+    values = [v for v in values if math.isfinite(v)]
     if len(values) < 2:
         return [], []
     n = len(values)
@@ -35,6 +38,7 @@ def _compute_kde(values: list[float], n_points: int = 100) -> tuple[list[float],
 
 def histogram(values: list[float], title: str, x_label: str, bins: int = 20) -> dict[str, Any]:
     """Build histogram chart data."""
+    values = [float(v) for v in values if math.isfinite(float(v))]
     if not values:
         return {"chart_type": "histogram", "title": title, "x_label": x_label, "data": []}
     x_min, x_max = min(values), max(values)
@@ -124,19 +128,23 @@ def box_plot(
     """Build box plot data. groups = {"setosa": [5.1, 4.9, ...], ...}."""
     result_data = []
     for name, vals in groups.items():
-        if not vals:
+        sv = sorted(float(v) for v in vals if math.isfinite(float(v)))
+        if not sv:
             continue
-        sv = sorted(vals)
         n = len(sv)
-        q1 = sv[int(n * 0.25)]
-        q2 = sv[int(n * 0.50)]
-        q3 = sv[int(n * 0.75)]
+        q1 = quantile_linear(sv, 0.25)
+        q2 = quantile_linear(sv, 0.50)
+        q3 = quantile_linear(sv, 0.75)
         iqr = q3 - q1
         lower = q1 - 1.5 * iqr
         upper = q3 + 1.5 * iqr
         outliers = [v for v in sv if v < lower or v > upper]
         whisker_low = next((v for v in sv if v >= lower), sv[0])
         whisker_high = next((v for v in reversed(sv) if v <= upper), sv[-1])
+        mean_val = sum(sv) / n
+        sd_val = (
+            math.sqrt(sum((v - mean_val) ** 2 for v in sv) / (n - 1)) if n > 1 else 0.0
+        )
         result_data.append({
             "name": str(name),
             "min": round(sv[0], 4),
@@ -147,8 +155,8 @@ def box_plot(
             "whisker_low": round(whisker_low, 4),
             "whisker_high": round(whisker_high, 4),
             "outliers": [round(o, 4) for o in outliers],
-            "mean": round(sum(vals) / n, 4),
-            "sd": round(math.sqrt(sum((v - sum(vals) / n) ** 2 for v in vals) / (n - 1)), 4) if n > 1 else 0,
+            "mean": round(mean_val, 4),
+            "sd": round(sd_val, 4),
         })
     return {
         "chart_type": "box",

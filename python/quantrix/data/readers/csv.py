@@ -45,15 +45,35 @@ class CsvReader:
         options: dict[str, object] = {
             "separator": separator,
             "has_header": True,
-            "null_values": ["", "NA", "N/A", "NULL", ".", "NaN"],
+            "null_values": [
+                "",
+                "NA",
+                "N/A",
+                "n/a",
+                "NULL",
+                "null",
+                "NaN",
+                "nan",
+                ".",
+                "None",
+            ],
             "try_parse_dates": True,
             "truncate_ragged_lines": True,
             "encoding": "utf8-lossy",  # Tolerant of encoding errors
+            "infer_schema_length": None,  # Scan all rows; avoids mid-file type errors
         }
         options.update(kwargs)
 
-        # Read with Polars
-        df = pl.read_csv(str(path_obj), **options)  # type: ignore[arg-type]
+        # Read with Polars; fall back to all-string columns if inference fails.
+        try:
+            df = pl.read_csv(str(path_obj), **options)  # type: ignore[arg-type]
+        except pl.exceptions.ComputeError:
+            fallback = dict(options)
+            fallback["infer_schema_length"] = 0
+            fallback["try_parse_dates"] = False
+            df = pl.read_csv(str(path_obj), **fallback)  # type: ignore[arg-type]
+
+        df = _null_non_finite(df)
 
         # Build metadata
         variables = self._infer_variables(df)
@@ -110,3 +130,19 @@ class CsvReader:
             variables.append(var)
 
         return variables
+
+
+def _null_non_finite(df: pl.DataFrame) -> pl.DataFrame:
+    """Replace ±infinity in float columns with nulls (invalid measurements)."""
+    float_cols = [name for name, dtype in df.schema.items() if dtype.is_float()]
+    if not float_cols:
+        return df
+    return df.with_columns(
+        [
+            pl.when(pl.col(name).is_infinite())
+            .then(None)
+            .otherwise(pl.col(name))
+            .alias(name)
+            for name in float_cols
+        ]
+    )

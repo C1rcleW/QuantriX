@@ -6,12 +6,13 @@ Shapiro-Wilk tests (which require scipy and are slow on large N).
 
 from __future__ import annotations
 
-from typing import Any
+import math
 
 import polars as pl
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
+from quantrix.core.numerics import sample_excess_kurtosis, sample_skewness
 from quantrix.safety.engine import SafetyRule, SafetyWarning
 
 # Methods that require normality of the dependent variable
@@ -45,20 +46,16 @@ class NormalityRule(SafetyRule):
         if dv is None or df is None or dv.name not in df.columns:
             return warnings
 
-        col: Any = df[dv.name].drop_nulls().cast(pl.Float64)
-        if len(col) < 3:
+        try:
+            col = df[dv.name].drop_nulls().cast(pl.Float64)
+        except Exception:
+            return warnings
+        values = [float(v) for v in col.to_list() if math.isfinite(float(v))]
+        if len(values) < 3 or min(values) == max(values):
             return warnings
 
-        # Calculate skewness
-        mean = col.mean()
-        std = col.std()
-        if std and std > 0:
-            skewness = ((col - mean) ** 3).mean() / (std**3)
-        else:
-            return warnings
-
-        # Calculate excess kurtosis
-        kurtosis = ((col - mean) ** 4).mean() / (std**4) - 3
+        skewness = sample_skewness(values)
+        kurtosis = sample_excess_kurtosis(values)
 
         var_names = [dv.name]
 
@@ -91,9 +88,5 @@ class NormalityRule(SafetyRule):
                     variable_names=var_names,
                 )
             )
-
-        # Update variable metadata with computed values
-        dv.skewness = round(float(skewness), 3)
-        dv.kurtosis = round(float(kurtosis), 3)
 
         return warnings

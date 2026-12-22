@@ -9,6 +9,7 @@ GET    /api/data/{id}/table   — Get paginated data table
 
 from __future__ import annotations
 
+import logging
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,11 @@ from quantrix.data.readers.csv import CsvReader
 from quantrix.data.readers.sav import SpssReader
 from quantrix.server.registry import get_dataset, register_dataset, set_import_node_id
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/data", tags=["data"])
+
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 # ── Reader registry ──
 
@@ -62,7 +67,12 @@ async def import_file(
     reader = _get_reader(suffix)
 
     original_name = Path(file.filename).stem
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="File too large. Maximum upload size is 50 MB.",
+        )
     with tempfile.NamedTemporaryFile(
         prefix=f"{original_name}_", suffix=suffix, delete=False
     ) as tmp:
@@ -72,8 +82,12 @@ async def import_file(
     try:
         dataset = reader.read(tmp_path)
         dataset.name = original_name
-    except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Failed to parse {file.filename}: {e}") from e
+    except Exception:
+        logger.exception("Failed to parse uploaded %s file", suffix)
+        raise HTTPException(
+            status_code=422,
+            detail="Failed to parse the uploaded file. Check the file format and contents.",
+        ) from None
     finally:
         Path(tmp_path).unlink(missing_ok=True)
 

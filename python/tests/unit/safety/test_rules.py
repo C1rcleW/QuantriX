@@ -102,15 +102,48 @@ class TestSampleSizeRule:
         warnings = rule.check("chi_square", dv, [iv], ds)
         assert any("expected frequency" in w.message for w in warnings)
 
+    def test_null_group_is_ignored(self):
+        rule = SampleSizeRule()
+        dv = make_var("score", VariableType.CONTINUOUS)
+        iv = make_var("group", VariableType.NOMINAL, n_unique=2)
+        ds = make_dataset(
+            [dv, iv],
+            {
+                "score": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, None, None],
+                "group": ["A", "A", "A", "B", "B", "B", None, None],
+            },
+        )
+        warnings = rule.check("independent_ttest", dv, [iv], ds)
+        assert not any("None" in w.message for w in warnings)
+        assert not any(w.severity == "error" for w in warnings)
+
+    def test_group_counts_use_valid_dv_only(self):
+        rule = SampleSizeRule()
+        dv = make_var("score", VariableType.CONTINUOUS)
+        iv = make_var("group", VariableType.NOMINAL, n_unique=2)
+        ds = make_dataset(
+            [dv, iv],
+            {
+                "score": [1.0, None, None, None, 2.0, 3.0, 4.0],
+                "group": ["A", "A", "A", "A", "B", "B", "B"],
+            },
+        )
+        warnings = rule.check("independent_ttest", dv, [iv], ds)
+        assert any(
+            "Group 'A' has only 1 valid observation" in w.message for w in warnings
+        )
+
 
 class TestNormalityRule:
     def test_normal_data_passes(self):
         rule = NormalityRule()
         dv = make_var("x", VariableType.CONTINUOUS)
         ds = make_dataset([dv], {"x": [1.0, 2.0, 3.0, 2.0, 1.0, 2.0, 3.0, 2.0]})
-        rule.check("independent_ttest", dv, [], ds)
-        # Uniform-ish small data, should have low skewness
-        assert dv.skewness is not None
+        warnings = rule.check("independent_ttest", dv, [], ds)
+        assert not any("skewed" in w.message for w in warnings)
+        # Rules are read-only: metadata is never mutated by a safety check.
+        assert dv.skewness is None
+        assert dv.kurtosis is None
 
     def test_skewed_data_warns(self):
         rule = NormalityRule()
@@ -119,6 +152,7 @@ class TestNormalityRule:
         ds = make_dataset([dv], {"x": [1] * 19 + [1000]})
         warnings = rule.check("independent_ttest", dv, [], ds)
         assert len(warnings) >= 1
+        assert dv.skewness is None
 
 
 class TestHomogeneityRule:
@@ -155,22 +189,47 @@ class TestHomogeneityRule:
             "vary" in w.message.lower() or "zero variance" in w.message.lower() for w in warnings
         )
 
+    def test_null_group_values_are_excluded(self):
+        rule = HomogeneityRule()
+        dv = make_var("x", VariableType.CONTINUOUS)
+        iv = make_var("g", VariableType.NOMINAL)
+        ds = make_dataset(
+            [dv, iv],
+            {
+                "x": [1.0, 2.0, 3.0, 2.0, 3.0, 4.0, 100.0, 200.0],
+                "g": [0, 0, 0, 1, 1, 1, None, None],
+            },
+        )
+        warnings = rule.check("independent_ttest", dv, [iv], ds)
+        # The null-keyed rows (100, 200) must not be treated as a third group.
+        assert not any("variance" in w.message.lower() for w in warnings)
+
 
 class TestOutlierRule:
     def test_no_outliers(self):
         rule = OutlierRule()
         dv = make_var("x", VariableType.CONTINUOUS)
         ds = make_dataset([dv], {"x": [5.0] * 20})
-        _ = rule.check("independent_ttest", dv, [], ds)
+        warnings = rule.check("independent_ttest", dv, [], ds)
+        assert warnings == []
         assert dv.outlier_count == 0
 
     def test_outliers_detected(self):
         rule = OutlierRule()
         dv = make_var("x", VariableType.CONTINUOUS)
-        # 19 ones + 1000 creates IQR=0, then all non-1 values are outliers
-        ds = make_dataset([dv], {"x": [1] * 19 + [1000]})
-        _ = rule.check("independent_ttest", dv, [], ds)
-        assert dv.outlier_count > 0
+        # IQR = 0; two of twelve values differ from the majority (> 5%).
+        ds = make_dataset([dv], {"x": [1] * 10 + [1000] * 2})
+        warnings = rule.check("independent_ttest", dv, [], ds)
+        assert any("outlier" in w.message for w in warnings)
+        # Rules are read-only: no metadata mutation.
+        assert dv.outlier_count == 0
+
+    def test_tied_modes_do_not_crash(self):
+        import polars as pl
+
+        from quantrix.safety.rules.outliers import _most_common_value
+
+        assert _most_common_value(pl.Series("x", [2.0, 2.0, 1.0, 1.0], dtype=pl.Float64)) == 1.0
 
     def test_categorical_dv_is_not_cast_to_float(self):
         rule = OutlierRule()
@@ -186,6 +245,13 @@ class TestOutlierRule:
         warnings = rule.check("chi_square", dv, [iv], ds)
         assert warnings == []
         assert dv.outlier_count == 0
+
+    def test_infinite_values_do_not_crash(self):
+        rule = OutlierRule()
+        dv = make_var("x", VariableType.CONTINUOUS)
+        ds = make_dataset([dv], {"x": [1.0, 2.0, 3.0, float("inf"), 4.0, 5.0]})
+        warnings = rule.check("independent_ttest", dv, [], ds)
+        assert isinstance(warnings, list)
 
 
 class TestMultipleComparisonRule:
@@ -231,3 +297,21 @@ class TestSafetyNet:
         d = report.to_dict()
         assert "errors" in d
         assert "warnings" in d
+
+    def test_rule_exception_is_sanitized(self):
+        from quantrix.safety.engine import SafetyRule
+
+        class Boom(SafetyRule):
+            rule_name = "boom"
+
+            def check(self, method_name, dv, ivs, dataset):
+                raise RuntimeError("secret internal detail")
+
+        net = SafetyNet()
+        net.register(Boom())
+        dv = make_var("x", VariableType.CONTINUOUS)
+        ds = make_dataset([dv], {"x": [1.0]})
+        report = net.check("descriptives", dv, [], ds)
+        assert report.has_errors
+        assert "secret" not in report.errors[0].message
+        assert report.errors[0].rule_name == "boom"

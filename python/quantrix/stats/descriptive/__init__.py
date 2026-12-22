@@ -1,11 +1,13 @@
 """Descriptive statistics."""
 
+import math
 from typing import Any
 
 import polars as pl
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
+from quantrix.core.numerics import quantile_linear, sample_skewness
 from quantrix.stats.base import BaseStatMethod, StatResult
 from quantrix.viz import bar, histogram
 
@@ -68,7 +70,8 @@ class Frequencies(BaseStatMethod):
                 "mode_count": mode_count,
                 "mode_pct": round(mode_count / n_valid * 100, 1) if n_valid else 0.0,
                 "n_categories": n_cat,
-                "n": n_total,
+                "n": n_valid,
+                "n_total": n_total,
             },
             charts=[bar(cats, vals, f"Frequency of {dv.display_name}", dv.display_name, "Count")],
         )
@@ -94,7 +97,9 @@ class Descriptives(BaseStatMethod):
             )
         col = self._get_column(dataset, dv)
         valid = self._get_valid(dataset, dv)
-        n = len(valid)
+        numeric: Any = valid.cast(pl.Float64)
+        values = [float(v) for v in numeric.to_list() if math.isfinite(float(v))]
+        n = len(values)
         if n == 0:
             return StatResult(
                 method_name=self.method_name,
@@ -102,15 +107,15 @@ class Descriptives(BaseStatMethod):
                 n_samples=len(col),
                 errors=["No valid data"],
             )
-        numeric: Any = valid.cast(pl.Float64)
-        m = float(numeric.mean())
-        s = float(numeric.std() or 0.0)
-        mn = float(numeric.min())
-        mx = float(numeric.max())
-        md = float(numeric.median())
-        q1 = float(numeric.quantile(0.25))
-        q3 = float(numeric.quantile(0.75))
-        sk = float(((numeric - m) ** 3).mean() / (s**3)) if s > 0 else 0.0
+        m = sum(values) / n
+        variance = sum((v - m) ** 2 for v in values) / (n - 1) if n > 1 else 0.0
+        s = math.sqrt(variance)
+        mn = min(values)
+        mx = max(values)
+        md = quantile_linear(values, 0.5)
+        q1 = quantile_linear(values, 0.25)
+        q3 = quantile_linear(values, 0.75)
+        sk = sample_skewness(values)
         sk_txt = f"Skewed (skewness={sk:.2f})" if abs(sk) > 1 else ""
         rows = [
             ["N", n],
@@ -122,14 +127,15 @@ class Descriptives(BaseStatMethod):
             ["Q3", round(q3, 2)],
             ["Max", round(mx, 2)],
         ]
-        raw_values = [float(v) for v in numeric.to_list()]
+        raw_values = values
         return StatResult(
             method_name=self.method_name,
             method_family=self.method_family,
-            n_samples=len(col),
+            n_samples=n,
             dv_label=dv.display_name,
             statistics={
-                "n": len(col),
+                "n": n,
+                "n_total": len(col),
                 "n_valid": n,
                 "mean": m,
                 "std_dev": s,
@@ -150,7 +156,8 @@ class Descriptives(BaseStatMethod):
             ],
             sig_text=f"N={n}",
             misc={
-                "n": len(col),
+                "n": n,
+                "n_total": len(col),
                 "n_valid": n,
                 "missing_count": len(col) - n,
                 "mean": m,
