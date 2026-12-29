@@ -138,6 +138,7 @@ source = ["quantrix"]
 omit = ["tests/*", "*/__init__.py"]
 
 [tool.coverage.report]
+fail_under = 88
 exclude_lines = [
     "pragma: no cover",
     "def __repr__",

@@ -20,7 +20,7 @@ from quantrix.stats.comparison import IndependentTTest, OneWayANOVA
 from quantrix.stats.correlation import ChiSquare
 from quantrix.stats.descriptive import Descriptives
 from quantrix.stats.regression import LinearRegression
-from quantrix.viz import box_plot
+from quantrix.viz import box_plot, render_chart
 
 
 def make_dataset(data: dict, variables: list[VariableMetadata]) -> Dataset:
@@ -152,10 +152,11 @@ class TestChiSquareConventions:
 
     def test_chart_is_aligned_with_crosstab(self):
         ds, variables = self._two_by_two()
-        result = ChiSquare().execute(ds, variables[0], [variables[1]]).to_dict()
+        raw = ChiSquare().execute(ds, variables[0], [variables[1]])
+        result = raw.to_dict()
         assert result["tables"][0]["columns"] == ["g", "P", "Q"]
         assert result["tables"][0]["rows"] == [["A", "10", "2"], ["B", "8", "4"]]
-        chart = result["charts"][0]
+        chart = render_chart(raw.chart_specs[0])
         assert chart["chart_type"] == "grouped_bar"
         assert chart["data"] == ["A", "B"]
         assert chart["series"] == [

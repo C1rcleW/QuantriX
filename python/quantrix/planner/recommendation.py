@@ -17,7 +17,7 @@ from quantrix.planner.question_parser import (
     extract_variable_roles,
     infer_design_from_text,
 )
-from quantrix.stats.registry import get_registry
+from quantrix.spi import MethodCatalog, get_catalog
 
 
 def _map_question_type(qt: str) -> str:
@@ -35,8 +35,14 @@ def _map_question_type(qt: str) -> str:
 class ResearchPlanner:
     """Main entry point: research question → analysis plan."""
 
-    def __init__(self) -> None:
+    def __init__(self, catalog: MethodCatalog | None = None) -> None:
         self.tree = DecisionTree()
+        self._injected_catalog = catalog
+
+    def _catalog(self) -> MethodCatalog:
+        if self._injected_catalog is not None:
+            return self._injected_catalog
+        return get_catalog()
 
     def plan_structured(
         self,
@@ -166,12 +172,12 @@ class ResearchPlanner:
         results.sort(key=lambda c: c.confidence, reverse=True)
         return results[:5]
 
-    @staticmethod
     def _prepare(
+        self,
         candidates: list[MethodCandidate],
     ) -> tuple[list[MethodCandidate], list[str]]:
         """Split candidates into executable methods and notes about missing ones."""
-        supported = set(get_registry())
+        supported = set(self._catalog().names())
         implemented = [c for c in candidates if c.method_name in supported]
         dropped = [c for c in candidates if c.method_name not in supported]
 

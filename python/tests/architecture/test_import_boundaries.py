@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2] / "quantrix"
 
 LAYERS = {
     "core",
+    "spi",
     "data",
     "stats",
     "safety",
@@ -24,31 +25,28 @@ LAYERS = {
     "report",
     "dag",
     "viz",
+    "app",
     "server",
 }
 
 # Higher layers may import these lower layers. server is the composition edge.
 ALLOWED_IMPORTS: dict[str, set[str]] = {
     "core": {"core"},
-    "data": {"core", "data"},
-    "safety": {"core", "safety"},
-    "stats": {"core", "stats"},
-    "planner": {"core", "planner"},
-    "interpreter": {"core", "interpreter"},
-    "report": {"core", "report"},
-    "dag": {"core", "dag"},
-    "viz": {"core", "viz"},
+    "spi": {"core", "spi"},
+    "data": {"core", "spi", "data"},
+    "safety": {"core", "spi", "safety"},
+    "stats": {"core", "spi", "stats"},
+    "planner": {"core", "spi", "planner"},
+    "interpreter": {"core", "spi", "interpreter"},
+    "report": {"core", "spi", "report"},
+    "dag": {"core", "spi", "dag"},
+    "viz": {"core", "spi", "viz"},
+    "app": {"core", "spi", "data", "stats", "safety", "planner", "interpreter", "report", "dag", "viz", "app"},
     "server": set(LAYERS),
 }
 
 # Current violations, frozen for Stage 0. Remove entries after Stage 1/2.
-KNOWN_VIOLATIONS = {
-    ("quantrix.stats.descriptive", "quantrix.viz"),
-    ("quantrix.stats.comparison", "quantrix.viz"),
-    ("quantrix.stats.correlation", "quantrix.viz"),
-    ("quantrix.stats.regression", "quantrix.viz"),
-    ("quantrix.planner.recommendation", "quantrix.stats.registry"),
-}
+KNOWN_VIOLATIONS: set[tuple[str, str]] = set()
 
 
 def _module_name(path: Path) -> str:
@@ -122,6 +120,15 @@ def test_known_violations_are_not_stale() -> None:
         "These allowlisted violations no longer exist; remove them from "
         f"KNOWN_VIOLATIONS: {stale}"
     )
+
+
+def test_spi_imports_only_core() -> None:
+    bad_edges = [
+        (source, target)
+        for source, target in _edges()
+        if _layer(source) == "spi" and _layer(target) not in ("core", "spi")
+    ]
+    assert not bad_edges, f"spi must only depend on core: {bad_edges}"
 
 
 def test_all_top_level_packages_are_classified() -> None:

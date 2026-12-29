@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
-from quantrix.safety.engine import SafetyRule, SafetyWarning
+from quantrix.safety.engine import SafetyRule
+from quantrix.spi import SafetyWarning
 
 # Method → required dependent variable types
 _METHOD_DV_TYPES: dict[str, set[str]] = {

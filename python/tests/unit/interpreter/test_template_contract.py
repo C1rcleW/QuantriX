@@ -1,16 +1,16 @@
 """Contract tests for interpretation templates.
 
 Every registered method must be able to render an interpretation from its
-own StatResult without surfacing a template error.
+own AnalysisResult without surfacing a template error.
 """
 
 import pytest
 
+from quantrix.app.analysis import execute_analysis
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.core.types import VariableType
 from quantrix.interpreter.engine import ResultInterpreter
-from quantrix.stats.registry import execute_analysis
 
 
 def _make_dataset() -> Dataset:

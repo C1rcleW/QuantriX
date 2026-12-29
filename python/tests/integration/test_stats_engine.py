@@ -2,10 +2,11 @@
 
 import polars as pl
 
+from quantrix.app.analysis import execute_analysis
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.core.types import VariableType
-from quantrix.stats.registry import execute_analysis, get_registry
+from quantrix.stats.registry import get_registry
 
 
 def make_ds(data: dict) -> Dataset:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from quantrix.interpreter.template_registry import get as get_template
 from quantrix.safety.rules.type_match import _METHOD_DV_TYPES, _METHOD_IV_TYPES
+from quantrix.spi import get_catalog
 from quantrix.stats.registry import get_registry
 from tests.golden.data import METHOD_CASES
 
@@ -40,3 +41,14 @@ def test_registered_method_metadata_is_consistent() -> None:
     for name, method in get_registry().items():
         assert method.method_name == name
         assert method.method_family
+
+
+def test_registered_methods_have_catalog_descriptors() -> None:
+    registry = get_registry()
+    catalog = get_catalog()
+    descriptors = {descriptor.name: descriptor for descriptor in catalog.descriptors()}
+    assert set(descriptors) == set(registry) == set(catalog.names())
+    for name, method in registry.items():
+        assert descriptors[name].family == method.method_family
+        assert catalog.get(name) == descriptors[name]
+        assert name in catalog

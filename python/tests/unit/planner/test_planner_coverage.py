@@ -3,11 +3,12 @@
 import polars as pl
 import pytest
 
+from quantrix.app.analysis import execute_analysis
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.core.types import VariableType
 from quantrix.planner.recommendation import ResearchPlanner
-from quantrix.stats.registry import execute_analysis, get_registry
+from quantrix.stats.registry import get_registry
 
 ROWS = 24
 

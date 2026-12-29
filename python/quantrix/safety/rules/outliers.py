@@ -14,7 +14,8 @@ import polars as pl
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.core.numerics import quantile_linear
-from quantrix.safety.engine import SafetyRule, SafetyWarning
+from quantrix.safety.engine import SafetyRule
+from quantrix.spi import SafetyWarning
 
 _IQR_MULTIPLIER: float = 1.5
 _MIN_OUTLIER_PCT: float = 5.0  # Only warn if >5% of values are outliers

@@ -10,7 +10,8 @@ import polars as pl
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
-from quantrix.safety.engine import SafetyRule, SafetyWarning
+from quantrix.safety.engine import SafetyRule
+from quantrix.spi import SafetyWarning
 
 _HOMOGENEITY_METHODS: set[str] = {"independent_ttest", "oneway_anova"}
 _MAX_SD_RATIO: float = 2.0  # Warn if max sd / min sd > 2

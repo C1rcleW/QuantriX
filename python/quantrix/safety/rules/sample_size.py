@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
-from quantrix.safety.engine import SafetyRule, SafetyWarning
+from quantrix.safety.engine import SafetyRule
+from quantrix.spi import SafetyWarning
 
 # Minimum sample sizes per method
 _MIN_N: dict[str, int] = {

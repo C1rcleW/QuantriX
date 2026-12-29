@@ -13,7 +13,8 @@ import polars as pl
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.core.numerics import sample_excess_kurtosis, sample_skewness
-from quantrix.safety.engine import SafetyRule, SafetyWarning
+from quantrix.safety.engine import SafetyRule
+from quantrix.spi import SafetyWarning
 
 # Methods that require normality of the dependent variable
 _NORMALITY_METHODS: set[str] = {

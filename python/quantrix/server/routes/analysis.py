@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from quantrix.app.analysis import execute_analysis
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.core.types import VariableType
@@ -19,7 +20,6 @@ from quantrix.dag.tracker import get_tracker
 from quantrix.planner.recommendation import ResearchPlanner
 from quantrix.safety.engine import create_default_safety_net
 from quantrix.server.registry import get_dataset, get_import_node_id
-from quantrix.stats.registry import execute_analysis
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 

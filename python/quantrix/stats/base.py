@@ -7,54 +7,11 @@ and result formatting.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
-
 import polars as pl
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
-
-
-@dataclass
-class StatResult:
-    """Internal result container. Mapped to AnalysisResult in the API layer."""
-
-    method_name: str
-    method_family: str
-    n_samples: int
-
-    statistics: dict[str, float] = field(default_factory=dict)
-    effect_sizes: dict[str, float] = field(default_factory=dict)
-    tables: list[dict[str, Any]] = field(default_factory=list)
-
-    dv_label: str = ""
-    iv_label: str = ""
-    group_labels: list[str] = field(default_factory=list)
-    sig_text: str = ""
-    effect_size_text: str = ""
-
-    errors: list[str] = field(default_factory=list)
-    misc: dict[str, object] = field(default_factory=dict)
-    charts: list[dict[str, Any]] = field(default_factory=list)
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "method_name": self.method_name,
-            "method_family": self.method_family,
-            "n_samples": self.n_samples,
-            "statistics": self.statistics,
-            "effect_sizes": self.effect_sizes,
-            "tables": self.tables,
-            "dv_label": self.dv_label,
-            "iv_label": self.iv_label,
-            "group_labels": self.group_labels,
-            "sig_text": self.sig_text,
-            "effect_size_text": self.effect_size_text,
-            "errors": self.errors,
-            "misc": self.misc,
-            "charts": self.charts,
-        }
+from quantrix.spi import AnalysisResult
 
 
 class BaseStatMethod:
@@ -69,7 +26,7 @@ class BaseStatMethod:
         dv: VariableMetadata | None,
         ivs: list[VariableMetadata] | None = None,
         **params: object,
-    ) -> StatResult:
+    ) -> AnalysisResult:
         raise NotImplementedError
 
     def _get_column(self, dataset: Dataset, var: VariableMetadata) -> pl.Series:

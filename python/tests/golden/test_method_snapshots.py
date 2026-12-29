@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from quantrix.stats.registry import execute_analysis, get_registry
+from quantrix.app.analysis import execute_analysis
+from quantrix.stats.registry import get_registry
 from tests.golden._snapshot import assert_snapshot
 from tests.golden.data import METHOD_CASES, MethodCase, make_dataset
 
