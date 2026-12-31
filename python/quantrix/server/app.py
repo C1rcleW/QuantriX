@@ -62,7 +62,7 @@ async def _handle_app_error(_request: Request, exc: Exception) -> JSONResponse:
 
 def create_app() -> FastAPI:
     load_entry_point_plugins()
-    application = FastAPI(title="Quantrix", version="0.1.0")
+    application = FastAPI(title="Quantrix", version="0.2.0")
     application.state.session = SessionState()
 
     application.add_middleware(
@@ -85,7 +85,7 @@ def create_app() -> FastAPI:
 
     @application.get("/api/health")
     async def health_check() -> dict[str, str]:
-        return {"status": "ok", "version": "0.1.0"}
+        return {"status": "ok", "version": "0.2.0"}
 
     return application
 

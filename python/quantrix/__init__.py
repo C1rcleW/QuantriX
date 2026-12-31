@@ -5,4 +5,4 @@
 # Copyright (C) 2025 Quantrix Contributors
 # Licensed under GNU AGPL-3.0
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.2.0"

@@ -53,7 +53,7 @@ export function App() {
             <button style={navStyle(mode === "analysis")} onClick={() => setMode("analysis")}>Analysis</button>
             <button style={navStyle(mode === "report")} onClick={() => setMode("report")}>Report</button>
           </nav>
-          <div style={styles.version}>v0.1.0</div>
+          <div style={styles.version}>v0.2.0</div>
         </aside>
 
         <main style={styles.center}>

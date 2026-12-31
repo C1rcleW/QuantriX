@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quantrix"
-version = "0.1.0.dev0"
+version = "0.2.0"
 description = "A quantitative research platform for the social sciences"
 readme = {text = "A quantitative research platform for the social sciences. See https://github.com/C1rcleW/QuantriX for full documentation.", content-type = "text/markdown"}
 license = {text = "AGPL-3.0-only"}
