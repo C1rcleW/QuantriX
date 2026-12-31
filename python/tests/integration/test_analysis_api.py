@@ -84,7 +84,7 @@ class TestAnalysisPlan:
         assert r.status_code == 200
         assert r.json()["design"] == "longitudinal"
 
-    def test_plan_explains_unimplemented_nominal_prediction(self, client, dataset_id):
+    def test_plan_recommends_binary_logistic_for_nominal_prediction(self, client, dataset_id):
         r = client.post(
             "/api/analysis/plan-structured",
             json={
@@ -96,8 +96,8 @@ class TestAnalysisPlan:
         )
         assert r.status_code == 200
         data = r.json()
-        assert data["recommendations"] == []
-        assert any("not implemented" in note.lower() for note in data["notes"])
+        names = [rec["method_name"] for rec in data["recommendations"]]
+        assert "binary_logistic" in names
 
     def test_plan_returns_alternative_methods(self, client, dataset_id):
         r = client.post(

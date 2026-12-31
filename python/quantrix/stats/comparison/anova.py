@@ -42,6 +42,14 @@ class OneWayANOVA(BaseStatMethod):
             )
         f_stat, p = sps.f_oneway(*group_data)
         n_total = sum(len(g) for g in group_data)
+        all_values = [float(v) for g in group_data for v in g]
+        grand_mean = sum(all_values) / n_total
+        ss_total = sum((v - grand_mean) ** 2 for v in all_values)
+        ss_between = sum(
+            len(group_data[i]) * (float(group_data[i].mean()) - grand_mean) ** 2
+            for i in range(len(groups))
+        )
+        eta_sq = ss_between / ss_total if ss_total > 0 else 0.0
         sig = self._format_p(p)
         rows = [
             [
@@ -70,7 +78,9 @@ class OneWayANOVA(BaseStatMethod):
                 "df_between": len(groups) - 1,
                 "df_within": n_total - len(groups),
                 "n_groups": len(groups),
+                "eta_squared": eta_sq,
             },
+            effect_sizes={"eta_squared": eta_sq},
             tables=[
                 {
                     "title": f"ANOVA: {dv.display_name}",
@@ -79,9 +89,10 @@ class OneWayANOVA(BaseStatMethod):
                 }
             ],
             sig_text=f"F({len(groups) - 1},{n_total - len(groups)})={f_stat:.3f}, {sig}",
-            effect_size_text="",
+            effect_size_text=f"η²={eta_sq:.3f}",
             misc={
                 "n_groups": len(groups),
+                "eta_squared": eta_sq,
                 "group_table": self._markdown_table(
                     ["Group", "N", "Mean", "SD"], rows
                 ),

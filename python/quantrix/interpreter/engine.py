@@ -141,7 +141,7 @@ class ResultInterpreter:
         else:
             p_text = "not evaluated (insufficient or invalid statistics)"
 
-        if method_name == "independent_ttest":
+        if method_name in ("independent_ttest", "welch_ttest", "paired_ttest"):
             sig_text = p_text
             d = self._finite(stats.get("cohens_d"))
             es_text = ""
@@ -149,7 +149,7 @@ class ResultInterpreter:
                 es_text = f", {interpret_cohens_d(d)} effect size (d = {d:.2f})"
             return f"The difference in {dv} between groups of {iv} was {sig_text}{es_text}."
 
-        elif method_name in ("oneway_anova", "kruskal_wallis"):
+        elif method_name in ("oneway_anova", "kruskal_wallis", "eta_squared"):
             sig_text = p_text
             eta = self._finite(stats.get("eta_squared"))
             es_text = f", η² = {eta:.3f}" if eta is not None else ""
@@ -193,6 +193,21 @@ class ResultInterpreter:
 
         elif method_name == "chi_square":
             return f"The association between {dv} and {iv} was {p_text}."
+
+        elif method_name == "binary_logistic":
+            r2 = self._finite(stats.get("pseudo_r2"))
+            if r2 is not None:
+                return (
+                    f"The logistic model predicting {dv} was {p_text}, "
+                    f"with pseudo R² = {r2:.3f}."
+                )
+            return f"The logistic model for {dv} was {p_text}."
+
+        elif method_name == "tukey_hsd":
+            return f"Tukey HSD compared pairwise group means of {dv} across {iv}."
+
+        elif method_name == "crosstab":
+            return f"The crosstabulation of {dv} by {iv} was computed."
 
         elif method_name in ("descriptive_statistics", "descriptives"):
             mean = self._finite(stats.get("mean"))

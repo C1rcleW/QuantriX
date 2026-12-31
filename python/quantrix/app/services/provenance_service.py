@@ -2,22 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from uuid import UUID
 
+import quantrix.dag.exporters  # noqa: F401  (registers built-in languages/handlers)
 from quantrix.app.errors import UnsupportedLanguage
 from quantrix.app.state import SessionState
-from quantrix.dag.exporters.python import export_python
-from quantrix.dag.exporters.r import export_r
-from quantrix.dag.exporters.syntax import export_syntax
 from quantrix.dag.graph import AnalysisDAG
-
-EXPORTERS: dict[str, Callable[[AnalysisDAG, str], str]] = {
-    "python": export_python,
-    "r": export_r,
-    "syntax": export_syntax,
-    "spss": export_syntax,
-}
+from quantrix.spi import get_exporter
 
 
 def get_dag(session: SessionState) -> dict[str, object]:
@@ -58,7 +49,7 @@ def export_code(
     dataset_id: str | None = None,
     dataset_name: str = "data",
 ) -> dict[str, str]:
-    exporter = EXPORTERS.get(language)
+    exporter = get_exporter(language)
     if exporter is None:
         raise UnsupportedLanguage(f"Unsupported language: {language}")
 

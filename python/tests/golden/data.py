@@ -35,6 +35,12 @@ METHOD_CASES: tuple[MethodCase, ...] = (
     MethodCase("linear_regression_categorical", "linear_regression", "y", ("g2",)),
     MethodCase("linear_regression_multi", "linear_regression", "y", ("x", "x2")),
     MethodCase("linear_regression_mixed", "linear_regression", "y", ("g2", "x")),
+    MethodCase("welch_ttest", "welch_ttest", "x", ("g2",)),
+    MethodCase("paired_ttest", "paired_ttest", "x", ("x2",)),
+    MethodCase("eta_squared", "eta_squared", "x", ("g3",)),
+    MethodCase("tukey_hsd", "tukey_hsd", "x", ("g3",)),
+    MethodCase("crosstab", "crosstab", "cat", ("g2",)),
+    MethodCase("binary_logistic", "binary_logistic", "cat", ("x",)),
 )
 
 

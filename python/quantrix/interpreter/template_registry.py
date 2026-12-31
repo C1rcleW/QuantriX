@@ -9,26 +9,29 @@ Phase 6 will add optional LLM polish.
 
 from __future__ import annotations
 
-# ── Template registry ──────────────────────────────────────────────────
+from quantrix.spi import (
+    get_template as _get_template,
+)
+from quantrix.spi import (
+    register_template as _register_template,
+)
+from quantrix.spi import (
+    register_template_alias as _register_template_alias,
+)
 
-_TEMPLATES: dict[str, str] = {}
-_ALIASES: dict[str, str] = {}
+# ── Template registration (stored in the shared SPI registry) ─────────
 
 
 def register(method_name: str, template: str) -> None:
-    _TEMPLATES[method_name] = template
+    _register_template(method_name, template)
 
 
 def register_alias(method_name: str, target: str) -> None:
-    _ALIASES[method_name] = target
+    _register_template_alias(method_name, target)
 
 
 def get(method_name: str) -> str | None:
-    if method_name in _TEMPLATES:
-        return _TEMPLATES[method_name]
-    if method_name in _ALIASES:
-        return _TEMPLATES.get(_ALIASES[method_name])
-    return None
+    return _get_template(method_name)
 
 
 # ── Descriptive statistics ─────────────────────────────────────────────
@@ -181,6 +184,87 @@ R² = {r_squared:.3f} (adjusted R² = {r_squared_adj:.3f}), \
 F({df_model}, {df_residual}) = {f_stat:.2f}.
 
 The model explains {r_squared_pct:.1f}% of the variance in {dv_label}.
+
+{coefficient_table}
+""",
+)
+
+
+register(
+    "welch_ttest",
+    """\
+## Welch's t-test: {dv_label} by {iv_label}
+
+A Welch's t-test (unequal variances) was conducted to compare {dv_label} \
+between the {group_labels[0]} and {group_labels[1]} groups.
+
+- **{group_labels[0]}**: M = {means[0]:.2f}, SD = {sds[0]:.2f}, n = {ns[0]}
+- **{group_labels[1]}**: M = {means[1]:.2f}, SD = {sds[1]:.2f}, n = {ns[1]}
+
+{sig_text}
+{effect_size_text}
+""",
+)
+
+register(
+    "paired_ttest",
+    """\
+## Paired Samples t-test: {dv_label} vs {iv_label}
+
+A paired samples t-test compared {dv_label} and {iv_label} across {n} \
+matched pairs.
+
+{sig_text}
+
+Mean difference = {mean_diff:.2f} (SD = {sd_diff:.2f}). {effect_size_text}
+""",
+)
+
+register(
+    "eta_squared",
+    """\
+## Eta-Squared (η²): {dv_label} by {iv_label}
+
+Eta-squared was computed to quantify the association between {dv_label} \
+and {iv_label} across {n_groups} groups (N = {n}).
+
+{sig_text}
+
+{effect_size_text}
+""",
+)
+
+register(
+    "tukey_hsd",
+    """\
+## Tukey HSD Post-hoc: {dv_label} by {iv_label}
+
+Tukey's HSD procedure compared all pairwise group means of {dv_label} \
+across {n_groups} groups of {iv_label} ({n_pairs} pairs, N = {n}).
+
+{sig_text}
+""",
+)
+
+register(
+    "crosstab",
+    """\
+## Crosstabulation: {dv_label} × {iv_label}
+
+The crosstabulation of {dv_label} by {iv_label} includes {n} valid cases \
+across {n_columns} categories of {dv_label} and {n_rows} categories of {iv_label}.
+""",
+)
+
+register(
+    "binary_logistic",
+    """\
+## Binary Logistic Regression: Predicting {dv_label}
+
+A binary logistic regression was fitted for {dv_label} (event: {event_label}) \
+using {predictor_list}.
+
+Likelihood ratio test: {sig_text}. Pseudo R² = {pseudo_r2:.3f}.
 
 {coefficient_table}
 """,

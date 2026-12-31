@@ -65,6 +65,12 @@ CASES = [
     ("spearman_correlation", "y", ["x"], "Spearman"),
     ("chi_square", "cat", ["g2"], "Chi-Square"),
     ("linear_regression", "y", ["x"], "Regression"),
+    ("welch_ttest", "x", ["g2"], "Welch"),
+    ("paired_ttest", "x", ["y"], "Paired"),
+    ("eta_squared", "x", ["g3"], "Eta-Squared"),
+    ("tukey_hsd", "x", ["g3"], "Tukey HSD"),
+    ("crosstab", "cat", ["g2"], "Crosstabulation"),
+    ("binary_logistic", "cat", ["x"], "Binary Logistic"),
 ]
 
 

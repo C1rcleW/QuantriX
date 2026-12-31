@@ -133,8 +133,7 @@ class DecisionTree:
                     confidence=0.9,
                     reason=(
                         "Crosstabulation shows how the dependent variable distributes "
-                        "across categories. Not implemented in this build; frequency "
-                        "analysis covers the marginal distribution."
+                        "across categories."
                     ),
                     assumptions=[
                         "Expected frequencies should be ≥ 5 in ≥ 80% of cells for chi-square."
@@ -179,6 +178,26 @@ class DecisionTree:
                             "Independence: observations must be independent.",
                         ],
                         alternatives=[
+                            "Mann-Whitney U test (nonparametric)",
+                        ],
+                    )
+                )
+                candidates.append(
+                    MethodCandidate(
+                        method_name="welch_ttest",
+                        display_name="Welch's t-test",
+                        method_family="comparison",
+                        confidence=0.85,
+                        reason=(
+                            "Alternative to Student's t-test when group variances "
+                            "differ (does not assume equal variances)."
+                        ),
+                        assumptions=[
+                            "Normality: dependent variable should be approximately normal in each group.",
+                            "Independence of observations.",
+                        ],
+                        alternatives=[
+                            "Independent samples t-test (pooled variance)",
                             "Mann-Whitney U test (nonparametric)",
                         ],
                     )
@@ -340,7 +359,7 @@ class DecisionTree:
                         ],
                         alternatives=[
                             "Mann-Whitney U (nonparametric)",
-                            "Eta-squared (not yet implemented separately)",
+                            "Eta-squared (effect size)",
                         ],
                     )
                 )
@@ -363,7 +382,7 @@ class DecisionTree:
                         ],
                         alternatives=[
                             "Kruskal-Wallis test (nonparametric)",
-                            "Eta-squared (not yet implemented separately)",
+                            "Eta-squared (effect size)",
                         ],
                     )
                 )
@@ -372,12 +391,11 @@ class DecisionTree:
                 MethodCandidate(
                     method_name="eta_squared",
                     display_name="Eta-Squared (η²)",
-                    method_family="correlation",
+                    method_family="comparison",
                     confidence=0.75,
                     reason=(
                         "Quantifies association strength between a continuous and "
-                        "categorical variable. Not implemented separately in this build; "
-                        "ANOVA/t-test provides the corresponding significance test."
+                        "categorical variable (ANOVA-based effect size)."
                     ),
                     assumptions=["Independence of observations."],
                     alternatives=["One-way ANOVA / independent t-test (executable)"],
@@ -461,8 +479,11 @@ class DecisionTree:
                     confidence=0.8,
                     reason=(
                         "Association between a categorical outcome and a continuous "
-                        "predictor is usually modeled with logistic regression. Not "
-                        "implemented in this build; shown as the statistically "
+                        "predictor is modeled with binary logistic regression."
+                        if binary
+                        else "Association between a categorical outcome and a continuous "
+                        "predictor is modeled with multinomial logistic regression. "
+                        "Not implemented in this build; shown as the statistically "
                         "appropriate target method."
                     ),
                     assumptions=[
@@ -524,9 +545,8 @@ class DecisionTree:
                     method_family="regression",
                     confidence=0.95,
                     reason=(
-                        "Models probability of a binary outcome based on predictors. "
-                        "Not implemented in this build; shown as the statistically "
-                        "appropriate target method."
+                        "Models the probability of a binary outcome from one or more "
+                        "predictors."
                     ),
                     assumptions=[
                         "Binary dependent variable (0/1).",

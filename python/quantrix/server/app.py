@@ -27,6 +27,7 @@ from quantrix.server.routes.dag import router as dag_router
 from quantrix.server.routes.data import router as data_router
 from quantrix.server.routes.report import router as report_router
 from quantrix.server.routes.safety import router as safety_router
+from quantrix.spi import load_entry_point_plugins
 
 _DEFAULT_ORIGINS = ["http://127.0.0.1:5173", "http://localhost:5173"]
 
@@ -60,6 +61,7 @@ async def _handle_app_error(_request: Request, exc: Exception) -> JSONResponse:
 
 
 def create_app() -> FastAPI:
+    load_entry_point_plugins()
     application = FastAPI(title="Quantrix", version="0.1.0")
     application.state.session = SessionState()
 

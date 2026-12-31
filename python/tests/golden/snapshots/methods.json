@@ -1,4 +1,65 @@
 {
+  "binary_logistic": {
+    "charts": [],
+    "dv_label": "cat",
+    "effect_size_text": "Pseudo R²=0.558",
+    "effect_sizes": {
+      "pseudo_r2": 0.5578416228379575
+    },
+    "errors": [],
+    "group_labels": [],
+    "iv_label": "x",
+    "method_family": "regression",
+    "method_name": "binary_logistic",
+    "misc": {
+      "coefficient_table": "| Predictor | B | SE | z | p | OR |\n|---|---|---|---|---|---|\n| (Intercept) | -6.4428 | 2.6215 | z=-2.46 | p = 0.014 | 0.0016 |\n| x | 0.4437 | 0.1759 | z=2.52 | p = 0.012 | 1.5584 |",
+      "event_label": "Q",
+      "n": 24,
+      "predictor_list": "x",
+      "pseudo_r2": 0.5578416228379575
+    },
+    "n_samples": 24,
+    "sig_text": "LLR χ²(1)=18.19, p < .001",
+    "statistics": {
+      "df_model": 1,
+      "df_residual": 22,
+      "llr": 18.186349141131867,
+      "n": 24,
+      "p_value": 2.00309437503365e-05,
+      "pseudo_r2": 0.5578416228379575
+    },
+    "tables": [
+      {
+        "columns": [
+          "Predictor",
+          "B",
+          "SE",
+          "z",
+          "p",
+          "OR"
+        ],
+        "rows": [
+          [
+            "(Intercept)",
+            -6.4428,
+            2.6215,
+            "z=-2.46",
+            "p = 0.014",
+            0.0016
+          ],
+          [
+            "x",
+            0.4437,
+            0.1759,
+            "z=2.52",
+            "p = 0.012",
+            1.5584
+          ]
+        ],
+        "title": "Logistic Regression Coefficients"
+      }
+    ]
+  },
   "chi_square": {
     "charts": [
       {
@@ -50,6 +111,78 @@
       "n": 24,
       "p_value": 0.012982972930050131,
       "p_value_yates": 0.03843393023678176
+    },
+    "tables": [
+      {
+        "columns": [
+          "g2",
+          "P",
+          "Q"
+        ],
+        "rows": [
+          [
+            "A",
+            "10",
+            "2"
+          ],
+          [
+            "B",
+            "4",
+            "8"
+          ]
+        ],
+        "title": "Crosstab: cat x g2"
+      }
+    ]
+  },
+  "crosstab": {
+    "charts": [
+      {
+        "chart_type": "grouped_bar",
+        "data": [
+          "A",
+          "B"
+        ],
+        "series": [
+          {
+            "data": [
+              10,
+              4
+            ],
+            "name": "P"
+          },
+          {
+            "data": [
+              2,
+              8
+            ],
+            "name": "Q"
+          }
+        ],
+        "title": "cat by g2",
+        "x_label": "g2",
+        "y_label": "Count"
+      }
+    ],
+    "dv_label": "cat",
+    "effect_size_text": "",
+    "effect_sizes": {},
+    "errors": [],
+    "group_labels": [],
+    "iv_label": "g2",
+    "method_family": "descriptive",
+    "method_name": "crosstab",
+    "misc": {
+      "n": 24,
+      "n_columns": 2,
+      "n_rows": 2
+    },
+    "n_samples": 24,
+    "sig_text": "N=24, 2 x 2 table",
+    "statistics": {
+      "n": 24,
+      "n_columns": 2,
+      "n_rows": 2
     },
     "tables": [
       {
@@ -646,6 +779,84 @@
         "title": "Descriptives: x"
       }
     ]
+  },
+  "eta_squared": {
+    "charts": [
+      {
+        "chart_type": "box",
+        "data": [
+          {
+            "max": 22.0,
+            "mean": 11.5,
+            "median": 11.5,
+            "min": 1.0,
+            "name": "A",
+            "outliers": [],
+            "q1": 6.25,
+            "q3": 16.75,
+            "sd": 7.3485,
+            "whisker_high": 22.0,
+            "whisker_low": 1.0
+          },
+          {
+            "max": 23.0,
+            "mean": 12.5,
+            "median": 12.5,
+            "min": 2.0,
+            "name": "B",
+            "outliers": [],
+            "q1": 7.25,
+            "q3": 17.75,
+            "sd": 7.3485,
+            "whisker_high": 23.0,
+            "whisker_low": 2.0
+          },
+          {
+            "max": 24.0,
+            "mean": 13.5,
+            "median": 13.5,
+            "min": 3.0,
+            "name": "C",
+            "outliers": [],
+            "q1": 8.25,
+            "q3": 18.75,
+            "sd": 7.3485,
+            "whisker_high": 24.0,
+            "whisker_low": 3.0
+          }
+        ],
+        "title": "x by g3",
+        "x_label": "g3",
+        "y_label": "x"
+      }
+    ],
+    "dv_label": "x",
+    "effect_size_text": "η²=0.014",
+    "effect_sizes": {
+      "eta_squared": 0.01391304347826087
+    },
+    "errors": [],
+    "group_labels": [],
+    "iv_label": "g3",
+    "method_family": "comparison",
+    "method_name": "eta_squared",
+    "misc": {
+      "eta_squared": 0.01391304347826087,
+      "n": 24,
+      "n_groups": 3
+    },
+    "n_samples": 24,
+    "sig_text": "F(2,21)=0.148, p = 0.863",
+    "statistics": {
+      "df_between": 2,
+      "df_within": 21,
+      "eta_squared": 0.01391304347826087,
+      "f_stat": 0.14814814814814814,
+      "n": 24,
+      "n_groups": 3,
+      "p_value": 0.863196655803451
+    },
+    "tables": []
   },
   "frequencies": {
     "charts": [
@@ -1834,14 +2045,17 @@
       }
     ],
     "dv_label": "x",
-    "effect_size_text": "",
-    "effect_sizes": {},
+    "effect_size_text": "η²=0.014",
+    "effect_sizes": {
+      "eta_squared": 0.01391304347826087
+    },
     "errors": [],
     "group_labels": [],
     "iv_label": "g3",
     "method_family": "comparison",
     "method_name": "oneway_anova",
     "misc": {
+      "eta_squared": 0.01391304347826087,
       "group_table": "| Group | N | Mean | SD |\n|---|---|---|---|\n| A | 8 | 11.5 | 7.35 |\n| B | 8 | 12.5 | 7.35 |\n| C | 8 | 13.5 | 7.35 |",
       "n_groups": 3
     },
@@ -1850,6 +2064,7 @@
     "statistics": {
       "df_between": 2,
       "df_within": 21,
+      "eta_squared": 0.01391304347826087,
       "f_stat": 0.14814814814814814,
       "n_groups": 3,
       "p_value": 0.863196655803451
@@ -1883,6 +2098,544 @@
           ]
         ],
         "title": "ANOVA: x"
+      }
+    ]
+  },
+  "paired_ttest": {
+    "charts": [
+      {
+        "chart_type": "histogram",
+        "data": [
+          {
+            "count": 2,
+            "x": "-6.00--4.80"
+          },
+          {
+            "count": 1,
+            "x": "-4.80--3.60"
+          },
+          {
+            "count": 1,
+            "x": "-3.60--2.40"
+          },
+          {
+            "count": 1,
+            "x": "-2.40--1.20"
+          },
+          {
+            "count": 1,
+            "x": "-1.20-0.00"
+          },
+          {
+            "count": 2,
+            "x": "0.00-1.20"
+          },
+          {
+            "count": 1,
+            "x": "1.20-2.40"
+          },
+          {
+            "count": 1,
+            "x": "2.40-3.60"
+          },
+          {
+            "count": 1,
+            "x": "3.60-4.80"
+          },
+          {
+            "count": 1,
+            "x": "4.80-6.00"
+          },
+          {
+            "count": 2,
+            "x": "6.00-7.20"
+          },
+          {
+            "count": 1,
+            "x": "7.20-8.40"
+          },
+          {
+            "count": 1,
+            "x": "8.40-9.60"
+          },
+          {
+            "count": 1,
+            "x": "9.60-10.80"
+          },
+          {
+            "count": 1,
+            "x": "10.80-12.00"
+          },
+          {
+            "count": 1,
+            "x": "12.00-13.20"
+          },
+          {
+            "count": 1,
+            "x": "13.20-14.40"
+          },
+          {
+            "count": 1,
+            "x": "14.40-15.60"
+          },
+          {
+            "count": 1,
+            "x": "15.60-16.80"
+          },
+          {
+            "count": 2,
+            "x": "16.80-18.00"
+          }
+        ],
+        "density": [
+          {
+            "density": 8.3e-05,
+            "x": -17.7715
+          },
+          {
+            "density": 0.000121,
+            "x": -17.2912
+          },
+          {
+            "density": 0.000175,
+            "x": -16.811
+          },
+          {
+            "density": 0.00025,
+            "x": -16.3308
+          },
+          {
+            "density": 0.000352,
+            "x": -15.8505
+          },
+          {
+            "density": 0.000488,
+            "x": -15.3703
+          },
+          {
+            "density": 0.000667,
+            "x": -14.8901
+          },
+          {
+            "density": 0.000901,
+            "x": -14.4098
+          },
+          {
+            "density": 0.0012,
+            "x": -13.9296
+          },
+          {
+            "density": 0.001578,
+            "x": -13.4494
+          },
+          {
+            "density": 0.002048,
+            "x": -12.9692
+          },
+          {
+            "density": 0.002623,
+            "x": -12.4889
+          },
+          {
+            "density": 0.003317,
+            "x": -12.0087
+          },
+          {
+            "density": 0.004141,
+            "x": -11.5285
+          },
+          {
+            "density": 0.005107,
+            "x": -11.0482
+          },
+          {
+            "density": 0.00622,
+            "x": -10.568
+          },
+          {
+            "density": 0.007484,
+            "x": -10.0878
+          },
+          {
+            "density": 0.008898,
+            "x": -9.6075
+          },
+          {
+            "density": 0.010458,
+            "x": -9.1273
+          },
+          {
+            "density": 0.012151,
+            "x": -8.6471
+          },
+          {
+            "density": 0.013961,
+            "x": -8.1668
+          },
+          {
+            "density": 0.015869,
+            "x": -7.6866
+          },
+          {
+            "density": 0.017849,
+            "x": -7.2064
+          },
+          {
+            "density": 0.019873,
+            "x": -6.7261
+          },
+          {
+            "density": 0.021912,
+            "x": -6.2459
+          },
+          {
+            "density": 0.023934,
+            "x": -5.7657
+          },
+          {
+            "density": 0.025911,
+            "x": -5.2854
+          },
+          {
+            "density": 0.027813,
+            "x": -4.8052
+          },
+          {
+            "density": 0.029617,
+            "x": -4.325
+          },
+          {
+            "density": 0.031302,
+            "x": -3.8448
+          },
+          {
+            "density": 0.032853,
+            "x": -3.3645
+          },
+          {
+            "density": 0.034257,
+            "x": -2.8843
+          },
+          {
+            "density": 0.035511,
+            "x": -2.4041
+          },
+          {
+            "density": 0.036612,
+            "x": -1.9238
+          },
+          {
+            "density": 0.037565,
+            "x": -1.4436
+          },
+          {
+            "density": 0.038376,
+            "x": -0.9634
+          },
+          {
+            "density": 0.039053,
+            "x": -0.4831
+          },
+          {
+            "density": 0.03961,
+            "x": -0.0029
+          },
+          {
+            "density": 0.040056,
+            "x": 0.4773
+          },
+          {
+            "density": 0.040405,
+            "x": 0.9576
+          },
+          {
+            "density": 0.040668,
+            "x": 1.4378
+          },
+          {
+            "density": 0.040855,
+            "x": 1.918
+          },
+          {
+            "density": 0.040975,
+            "x": 2.3983
+          },
+          {
+            "density": 0.041036,
+            "x": 2.8785
+          },
+          {
+            "density": 0.041045,
+            "x": 3.3587
+          },
+          {
+            "density": 0.041004,
+            "x": 3.839
+          },
+          {
+            "density": 0.040918,
+            "x": 4.3192
+          },
+          {
+            "density": 0.04079,
+            "x": 4.7994
+          },
+          {
+            "density": 0.04062,
+            "x": 5.2797
+          },
+          {
+            "density": 0.040411,
+            "x": 5.7599
+          },
+          {
+            "density": 0.040165,
+            "x": 6.2401
+          },
+          {
+            "density": 0.039884,
+            "x": 6.7203
+          },
+          {
+            "density": 0.039571,
+            "x": 7.2006
+          },
+          {
+            "density": 0.039231,
+            "x": 7.6808
+          },
+          {
+            "density": 0.038866,
+            "x": 8.161
+          },
+          {
+            "density": 0.038483,
+            "x": 8.6413
+          },
+          {
+            "density": 0.038084,
+            "x": 9.1215
+          },
+          {
+            "density": 0.037673,
+            "x": 9.6017
+          },
+          {
+            "density": 0.037251,
+            "x": 10.082
+          },
+          {
+            "density": 0.036819,
+            "x": 10.5622
+          },
+          {
+            "density": 0.036374,
+            "x": 11.0424
+          },
+          {
+            "density": 0.035908,
+            "x": 11.5227
+          },
+          {
+            "density": 0.035413,
+            "x": 12.0029
+          },
+          {
+            "density": 0.034876,
+            "x": 12.4831
+          },
+          {
+            "density": 0.034283,
+            "x": 12.9634
+          },
+          {
+            "density": 0.033618,
+            "x": 13.4436
+          },
+          {
+            "density": 0.032864,
+            "x": 13.9238
+          },
+          {
+            "density": 0.032005,
+            "x": 14.4041
+          },
+          {
+            "density": 0.031027,
+            "x": 14.8843
+          },
+          {
+            "density": 0.029921,
+            "x": 15.3645
+          },
+          {
+            "density": 0.028682,
+            "x": 15.8448
+          },
+          {
+            "density": 0.02731,
+            "x": 16.325
+          },
+          {
+            "density": 0.025812,
+            "x": 16.8052
+          },
+          {
+            "density": 0.024201,
+            "x": 17.2854
+          },
+          {
+            "density": 0.022495,
+            "x": 17.7657
+          },
+          {
+            "density": 0.020719,
+            "x": 18.2459
+          },
+          {
+            "density": 0.018898,
+            "x": 18.7261
+          },
+          {
+            "density": 0.017065,
+            "x": 19.2064
+          },
+          {
+            "density": 0.015247,
+            "x": 19.6866
+          },
+          {
+            "density": 0.013476,
+            "x": 20.1668
+          },
+          {
+            "density": 0.011777,
+            "x": 20.6471
+          },
+          {
+            "density": 0.010174,
+            "x": 21.1273
+          },
+          {
+            "density": 0.008687,
+            "x": 21.6075
+          },
+          {
+            "density": 0.007328,
+            "x": 22.0878
+          },
+          {
+            "density": 0.006107,
+            "x": 22.568
+          },
+          {
+            "density": 0.005026,
+            "x": 23.0482
+          },
+          {
+            "density": 0.004085,
+            "x": 23.5285
+          },
+          {
+            "density": 0.003278,
+            "x": 24.0087
+          },
+          {
+            "density": 0.002596,
+            "x": 24.4889
+          },
+          {
+            "density": 0.00203,
+            "x": 24.9692
+          },
+          {
+            "density": 0.001566,
+            "x": 25.4494
+          },
+          {
+            "density": 0.001193,
+            "x": 25.9296
+          },
+          {
+            "density": 0.000896,
+            "x": 26.4098
+          },
+          {
+            "density": 0.000664,
+            "x": 26.8901
+          },
+          {
+            "density": 0.000486,
+            "x": 27.3703
+          },
+          {
+            "density": 0.00035,
+            "x": 27.8505
+          },
+          {
+            "density": 0.000249,
+            "x": 28.3308
+          },
+          {
+            "density": 0.000175,
+            "x": 28.811
+          },
+          {
+            "density": 0.000121,
+            "x": 29.2912
+          },
+          {
+            "density": 8.3e-05,
+            "x": 29.7715
+          }
+        ],
+        "title": "Differences: x - x2",
+        "x_label": "Difference",
+        "y_label": "Frequency"
+      }
+    ],
+    "dv_label": "x",
+    "effect_size_text": "Cohen's d=0.776",
+    "effect_sizes": {
+      "cohens_d": 0.7760971154908819
+    },
+    "errors": [],
+    "group_labels": [],
+    "iv_label": "x2",
+    "method_family": "comparison",
+    "method_name": "paired_ttest",
+    "misc": {
+      "mean_diff": 5.75,
+      "n": 24,
+      "sd_diff": 7.40886660345738
+    },
+    "n_samples": 24,
+    "sig_text": "t(23)=3.802, p < .001",
+    "statistics": {
+      "df": 23,
+      "mean_diff": 5.75,
+      "n": 24,
+      "p_value": 0.0009184655594179534,
+      "sd_diff": 7.40886660345738,
+      "t_stat": 3.8020838475970535
+    },
+    "tables": [
+      {
+        "columns": [
+          "Comparison",
+          "N",
+          "Mean diff",
+          "SD diff"
+        ],
+        "rows": [
+          [
+            "x - x2",
+            24,
+            5.75,
+            7.41
+          ]
+        ],
+        "title": "Paired t-test: x vs x2"
       }
     ]
   },
@@ -2163,5 +2916,250 @@
       "rho": 0.994782608695652
     },
     "tables": []
+  },
+  "tukey_hsd": {
+    "charts": [
+      {
+        "chart_type": "box",
+        "data": [
+          {
+            "max": 22.0,
+            "mean": 11.5,
+            "median": 11.5,
+            "min": 1.0,
+            "name": "A",
+            "outliers": [],
+            "q1": 6.25,
+            "q3": 16.75,
+            "sd": 7.3485,
+            "whisker_high": 22.0,
+            "whisker_low": 1.0
+          },
+          {
+            "max": 23.0,
+            "mean": 12.5,
+            "median": 12.5,
+            "min": 2.0,
+            "name": "B",
+            "outliers": [],
+            "q1": 7.25,
+            "q3": 17.75,
+            "sd": 7.3485,
+            "whisker_high": 23.0,
+            "whisker_low": 2.0
+          },
+          {
+            "max": 24.0,
+            "mean": 13.5,
+            "median": 13.5,
+            "min": 3.0,
+            "name": "C",
+            "outliers": [],
+            "q1": 8.25,
+            "q3": 18.75,
+            "sd": 7.3485,
+            "whisker_high": 24.0,
+            "whisker_low": 3.0
+          }
+        ],
+        "title": "x by g3",
+        "x_label": "g3",
+        "y_label": "x"
+      }
+    ],
+    "dv_label": "x",
+    "effect_size_text": "",
+    "effect_sizes": {},
+    "errors": [],
+    "group_labels": [],
+    "iv_label": "g3",
+    "method_family": "comparison",
+    "method_name": "tukey_hsd",
+    "misc": {
+      "n": 24,
+      "n_groups": 3,
+      "n_pairs": 3,
+      "n_significant": 0
+    },
+    "n_samples": 24,
+    "sig_text": "0/3 pairwise comparisons significant at α = .05",
+    "statistics": {
+      "n": 24,
+      "n_groups": 3,
+      "n_pairs": 3,
+      "n_significant": 0
+    },
+    "tables": [
+      {
+        "columns": [
+          "Group 1",
+          "Group 2",
+          "Mean diff",
+          "p-adj",
+          "CI low",
+          "CI high",
+          "Reject"
+        ],
+        "rows": [
+          [
+            "A",
+            "B",
+            1.0,
+            0.9601,
+            -8.2612,
+            10.2612,
+            "no"
+          ],
+          [
+            "A",
+            "C",
+            2.0,
+            0.8504,
+            -7.2612,
+            11.2612,
+            "no"
+          ],
+          [
+            "B",
+            "C",
+            1.0,
+            0.9601,
+            -8.2612,
+            10.2612,
+            "no"
+          ]
+        ],
+        "title": "Tukey HSD: x by g3"
+      }
+    ]
+  },
+  "welch_ttest": {
+    "charts": [
+      {
+        "chart_type": "box",
+        "data": [
+          {
+            "max": 12.0,
+            "mean": 6.5,
+            "median": 6.5,
+            "min": 1.0,
+            "name": "A",
+            "outliers": [],
+            "q1": 3.75,
+            "q3": 9.25,
+            "sd": 3.6056,
+            "whisker_high": 12.0,
+            "whisker_low": 1.0
+          },
+          {
+            "max": 24.0,
+            "mean": 18.5,
+            "median": 18.5,
+            "min": 13.0,
+            "name": "B",
+            "outliers": [],
+            "q1": 15.75,
+            "q3": 21.25,
+            "sd": 3.6056,
+            "whisker_high": 24.0,
+            "whisker_low": 13.0
+          }
+        ],
+        "title": "x by g2",
+        "x_label": "g2",
+        "y_label": "x"
+      },
+      {
+        "chart_type": "grouped_bar",
+        "data": [
+          "A",
+          "B"
+        ],
+        "series": [
+          {
+            "data": [
+              6.5,
+              18.5
+            ],
+            "name": "Mean"
+          },
+          {
+            "data": [
+              3.61,
+              3.61
+            ],
+            "name": "SD"
+          }
+        ],
+        "title": "Mean x by g2",
+        "x_label": "g2",
+        "y_label": "x"
+      }
+    ],
+    "dv_label": "x",
+    "effect_size_text": "Cohen's d=3.328",
+    "effect_sizes": {
+      "cohens_d": 3.328201177351375
+    },
+    "errors": [],
+    "group_labels": [
+      "A",
+      "B"
+    ],
+    "iv_label": "g2",
+    "method_family": "comparison",
+    "method_name": "welch_ttest",
+    "misc": {
+      "means": [
+        6.5,
+        18.5
+      ],
+      "ns": [
+        12,
+        12
+      ],
+      "sds": [
+        3.605551275463989,
+        3.605551275463989
+      ]
+    },
+    "n_samples": 24,
+    "sig_text": "t(22.00)=-8.152, p < .001",
+    "statistics": {
+      "df": 22.0,
+      "mean1": 6.5,
+      "mean2": 18.5,
+      "n1": 12,
+      "n2": 12,
+      "p_value": 4.3094806491968985e-08,
+      "sd1": 3.605551275463989,
+      "sd2": 3.605551275463989,
+      "t_stat": -8.15239464584109
+    },
+    "tables": [
+      {
+        "columns": [
+          "Group",
+          "N",
+          "Mean",
+          "SD"
+        ],
+        "rows": [
+          [
+            "A",
+            12,
+            6.5,
+            3.61
+          ],
+          [
+            "B",
+            12,
+            18.5,
+            3.61
+          ]
+        ],
+        "title": "Welch t-test: x"
+      }
+    ]
   }
 }

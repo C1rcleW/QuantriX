@@ -74,10 +74,9 @@ all = [
     "quantrix[stats,viz,llm,dev,docs]",
 ]
 
-# ── Entry points (plugin discovery) ─────────────────────────────────────
-[project.entry-points."quantrix.readers"]
-".sav" = "quantrix.data.readers.sav:SpssReader"
-".csv" = "quantrix.data.readers.csv:CsvReader"
+# ── Entry points ────────────────────────────────────────────────────────
+# Plugins register capabilities through quantrix.spi entry-point groups
+# (see quantrix/spi/discovery.py); Quantrix itself ships no plugin entries.
 
 [project.scripts]
 quantrix = "quantrix.server.cli:main"

@@ -11,24 +11,17 @@ from quantrix.app.errors import ImportFailed, UnsupportedFormat
 from quantrix.app.state import SessionState
 from quantrix.data.inference.missing_detector import MissingDetector
 from quantrix.data.inference.type_detector import TypeDetector
-from quantrix.data.readers.csv import CsvReader
-from quantrix.data.readers.sav import SpssReader
+from quantrix.data.readers import register_builtin_readers
+from quantrix.spi import get_reader
 
 logger = logging.getLogger(__name__)
-
-READERS: dict[str, SpssReader | CsvReader] = {
-    ".sav": SpssReader(),
-    ".zsav": SpssReader(),
-    ".csv": CsvReader(),
-    ".tsv": CsvReader(),
-    ".txt": CsvReader(),
-}
 
 
 def import_upload(session: SessionState, filename: str, content: bytes) -> dict[str, Any]:
     """Parse an uploaded file, run inference, register it and record provenance."""
+    register_builtin_readers()
     suffix = Path(filename).suffix.lower()
-    reader = READERS.get(suffix)
+    reader = get_reader(suffix)
     if reader is None:
         raise UnsupportedFormat(f"Unsupported format: {suffix}")
 

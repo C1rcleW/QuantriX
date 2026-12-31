@@ -12,7 +12,7 @@ import logging
 
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
-from quantrix.spi import SafetyReport, SafetyWarning
+from quantrix.spi import SafetyReport, SafetyRuleProtocol, SafetyWarning, get_safety_rules
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +41,9 @@ class SafetyNet:
     """Runs all safety rules and produces a SafetyReport."""
 
     def __init__(self) -> None:
-        self.rules: list[SafetyRule] = []
+        self.rules: list[SafetyRuleProtocol] = []
 
-    def register(self, rule: SafetyRule) -> None:
+    def register(self, rule: SafetyRuleProtocol) -> None:
         self.rules.append(rule)
 
     def check(
@@ -82,19 +82,11 @@ class SafetyNet:
 
 
 def create_default_safety_net() -> SafetyNet:
-    """Factory: build a SafetyNet with all standard rules registered."""
-    from quantrix.safety.rules.homogeneity import HomogeneityRule
-    from quantrix.safety.rules.multiple_comparison import MultipleComparisonRule
-    from quantrix.safety.rules.normality import NormalityRule
-    from quantrix.safety.rules.outliers import OutlierRule
-    from quantrix.safety.rules.sample_size import SampleSizeRule
-    from quantrix.safety.rules.type_match import TypeMatchRule
+    """Build a SafetyNet with all registered rules (built-in and plugin)."""
+    from quantrix.safety.rules import register_builtin_rules
 
+    register_builtin_rules()
     net = SafetyNet()
-    net.register(TypeMatchRule())
-    net.register(SampleSizeRule())
-    net.register(NormalityRule())
-    net.register(HomogeneityRule())
-    net.register(OutlierRule())
-    net.register(MultipleComparisonRule())
+    for rule in get_safety_rules():
+        net.register(rule)
     return net

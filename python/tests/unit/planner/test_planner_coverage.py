@@ -75,23 +75,23 @@ def test_association_continuous_by_categorical_is_executable():
     )
     names = [rec["method_name"] for rec in plan["recommendations"]]
     assert "oneway_anova" in names
-    assert any("Eta-Squared" in note for note in plan["notes"])
+    assert "eta_squared" in names
 
 
-def test_association_nominal_by_continuous_is_explained():
+def test_association_binary_nominal_by_continuous_is_executable():
     plan = ResearchPlanner().plan_structured(
         "find_association", "nom_dv", ["cont_iv"], _dataset()
     )
-    assert plan["recommendations"] == []
-    assert any("logistic" in note.lower() for note in plan["notes"])
+    names = [rec["method_name"] for rec in plan["recommendations"]]
+    assert "binary_logistic" in names
 
 
-def test_predict_nominal_outcome_is_explained():
+def test_predict_binary_nominal_outcome_is_executable():
     plan = ResearchPlanner().plan_structured(
         "predict", "nom_dv", ["cont_iv"], _dataset()
     )
-    assert plan["recommendations"] == []
-    assert any("logistic" in note.lower() for note in plan["notes"])
+    names = [rec["method_name"] for rec in plan["recommendations"]]
+    assert "binary_logistic" in names
 
 
 def test_predict_ordinal_outcome_is_explained():

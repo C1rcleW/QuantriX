@@ -10,42 +10,7 @@ from __future__ import annotations
 from quantrix.core.dataset import Dataset
 from quantrix.core.metadata import VariableMetadata
 from quantrix.safety.engine import SafetyRule
-from quantrix.spi import SafetyWarning
-
-# Method → required dependent variable types
-_METHOD_DV_TYPES: dict[str, set[str]] = {
-    "descriptives": {"continuous"},
-    "frequencies": {"nominal", "ordinal", "string"},
-    "crosstab": {"nominal", "ordinal"},
-    "independent_ttest": {"continuous"},
-    "oneway_anova": {"continuous"},
-    "mann_whitney": {"continuous", "ordinal"},
-    "kruskal_wallis": {"continuous", "ordinal"},
-    "chi_square": {"nominal", "ordinal"},
-    "pearson_correlation": {"continuous"},
-    "spearman_correlation": {"continuous", "ordinal"},
-    "eta_squared": {"continuous"},
-    "linear_regression": {"continuous"},
-    "binary_logistic": {"nominal"},
-    "multinomial_logistic": {"nominal"},
-    "ordinal_logistic": {"ordinal"},
-}
-
-# Method → required independent variable types
-_METHOD_IV_TYPES: dict[str, set[str]] = {
-    "independent_ttest": {"nominal", "ordinal"},
-    "oneway_anova": {"nominal", "ordinal"},
-    "mann_whitney": {"nominal", "ordinal"},
-    "kruskal_wallis": {"nominal", "ordinal"},
-    "chi_square": {"nominal", "ordinal"},
-    "pearson_correlation": {"continuous"},
-    "spearman_correlation": {"continuous", "ordinal"},
-    "eta_squared": {"nominal", "ordinal"},
-    "linear_regression": {"continuous", "nominal", "ordinal"},
-    "binary_logistic": {"continuous", "nominal", "ordinal"},
-    "multinomial_logistic": {"continuous", "nominal", "ordinal"},
-    "ordinal_logistic": {"continuous", "nominal", "ordinal"},
-}
+from quantrix.spi import SafetyWarning, get_descriptor
 
 
 class TypeMatchRule(SafetyRule):
@@ -61,12 +26,14 @@ class TypeMatchRule(SafetyRule):
     ) -> list[SafetyWarning]:
         warnings: list[SafetyWarning] = []
 
-        allowed_dv = _METHOD_DV_TYPES.get(method_name)
-        allowed_iv = _METHOD_IV_TYPES.get(method_name)
-
-        # Unknown method → skip
-        if allowed_dv is None and allowed_iv is None:
+        descriptor = get_descriptor(method_name)
+        if descriptor is None:
+            # Unknown method → skip (the analysis service reports it separately)
             return []
+        allowed_dv: set[str] | None = set(descriptor.dv_types) or None
+        allowed_iv: set[str] | None = (
+            set(descriptor.iv_types) or None if descriptor.requires_iv else None
+        )
 
         # Check dependent variable
         if dv is not None and allowed_dv is not None and dv.variable_type.value not in allowed_dv:

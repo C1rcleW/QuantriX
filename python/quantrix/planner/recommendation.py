@@ -240,27 +240,35 @@ class ResearchPlanner:
                     )
         return notes
 
-    @staticmethod
     def _format(
+        self,
         candidates: list[MethodCandidate],
         dv: VariableMetadata | None,
         ivs: list[VariableMetadata],
     ) -> list[dict[str, Any]]:
         """Format MethodCandidate list for API response."""
-        return [
-            {
-                "rank": i + 1,
-                "method_name": c.method_name,
-                "display_name": c.display_name,
-                "method_family": c.method_family,
-                "confidence": round(c.confidence, 2),
-                "rationale": c.reason,
-                "assumptions": c.assumptions,
-                "alternative_methods": c.alternatives,
-                "matched_variables": {
-                    "dependent": dv.name if dv else None,
-                    "independents": [v.name for v in ivs],
-                },
-            }
-            for i, c in enumerate(candidates)
-        ]
+        catalog = self._catalog()
+        formatted: list[dict[str, Any]] = []
+        for i, c in enumerate(candidates):
+            descriptor = catalog.get(c.method_name)
+            formatted.append(
+                {
+                    "rank": i + 1,
+                    "method_name": c.method_name,
+                    "display_name": (
+                        descriptor.display_name
+                        if descriptor is not None and descriptor.display_name
+                        else c.display_name
+                    ),
+                    "method_family": descriptor.family if descriptor is not None else c.method_family,
+                    "confidence": round(c.confidence, 2),
+                    "rationale": c.reason,
+                    "assumptions": c.assumptions,
+                    "alternative_methods": c.alternatives,
+                    "matched_variables": {
+                        "dependent": dv.name if dv else None,
+                        "independents": [v.name for v in ivs],
+                    },
+                }
+            )
+        return formatted
