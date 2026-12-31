@@ -1,37 +1,25 @@
-"""Report generation routes.
-
-POST   /api/report/generate   — Generate an academic report
-"""
+"""Report generation routes."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from quantrix.report.generator import (
-    ReportGenerator,
-    ReportSection,
-)
+from quantrix.app.services import report_service
+from quantrix.server.deps import SessionDep
 
 router = APIRouter(prefix="/api/report", tags=["report"])
 
 
-class SectionInput(BaseModel):
-    heading: str = ""
-    subheading: str = ""
-    interpretation: str = ""
-    tables: list[dict[str, Any]] = []
-    safety_notes: list[str] = []
-
-
 class ReportRequest(BaseModel):
     title: str = "Quantrix Analysis Report"
-    dataset_id: str | None = None
-    format: str = "apa"
-    sections: list[SectionInput] = []
-    dataset_info: dict[str, Any] | None = None
+    dataset_id: str
+    method_name: str
+    dependent: str | None = None
+    independents: list[str] = []
+    format: Literal["apa"] = "apa"
 
 
 class ReportResponse(BaseModel):
@@ -43,37 +31,14 @@ class ReportResponse(BaseModel):
 
 
 @router.post("/generate", response_model=ReportResponse)
-def generate_report(request: ReportRequest) -> ReportResponse:
-    """Generate an academic report from analysis sections.
-
-    Returns Markdown (for preview) and HTML (for viewing).
-    """
-    sections = [
-        ReportSection(
-            heading=s.heading,
-            subheading=s.subheading,
-            interpretation=s.interpretation,
-            tables=s.tables,
-            safety_notes=s.safety_notes,
-        )
-        for s in request.sections
-    ]
-
-    gen = ReportGenerator()
-    report = gen.create_report(
+def generate_report(session: SessionDep, request: ReportRequest) -> ReportResponse:
+    payload = report_service.generate_report(
+        session,
         title=request.title,
-        dataset_info=request.dataset_info or {},
-        sections=sections,
+        dataset_id=request.dataset_id,
+        method_name=request.method_name,
+        dependent=request.dependent,
+        independents=request.independents,
         fmt=request.format,
     )
-
-    md = gen.render_markdown(report)
-    html = gen.render_html(report)
-
-    return ReportResponse(
-        title=report.title,
-        format=report.format,
-        markdown=md,
-        html=html,
-        section_count=len(report.sections),
-    )
+    return ReportResponse.model_validate(payload)

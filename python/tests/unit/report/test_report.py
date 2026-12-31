@@ -90,11 +90,12 @@ class TestReportGenerator:
         html = generator.render_html(report)
         assert "<h1>HTML Test</h1>" in html
         assert "<h3>Results</h3>" in html
-        assert "p < .05" in html
+        assert "p &lt; .05" in html
+        assert "p < .05" not in html
 
 
 class TestReportAPI:
-    """Integration test for the report generation API."""
+    """Integration tests for the server-side report generation API."""
 
     @pytest.fixture
     def client(self):
@@ -104,41 +105,59 @@ class TestReportAPI:
 
         return TestClient(app)
 
-    def test_generate_report(self, client):
+    @pytest.fixture
+    def dataset_id(self, client):
+        csv = (
+            b"score,group\n"
+            b"1,A\n2,A\n3,A\n4,A\n"
+            b"5,B\n6,B\n7,B\n8,B\n"
+        )
+        r = client.post(
+            "/api/data/import",
+            files={"file": ("report.csv", csv, "text/csv")},
+        )
+        assert r.status_code == 200
+        return r.json()["dataset_id"]
+
+    def test_generate_report_from_server_analysis(self, client, dataset_id):
         r = client.post(
             "/api/report/generate",
             json={
                 "title": "API Test Report",
-                "format": "apa",
-                "sections": [
-                    {
-                        "heading": "Descriptive Statistics",
-                        "interpretation": "The sample contained 100 participants.",
-                    }
-                ],
-                "dataset_info": {"name": "test.csv", "n_rows": 100, "n_columns": 5},
+                "dataset_id": dataset_id,
+                "method_name": "independent_ttest",
+                "dependent": "score",
+                "independents": ["group"],
             },
         )
         assert r.status_code == 200
         data = r.json()
         assert data["title"] == "API Test Report"
         assert data["format"] == "apa"
-        assert len(data["markdown"]) > 0
+        assert "## Results" in data["markdown"]
+        assert "independent_ttest" in data["markdown"]
         assert len(data["html"]) > 0
         assert data["section_count"] == 1
 
-    def test_multiple_sections(self, client):
+    def test_report_rejects_client_supplied_sections(self, client):
         r = client.post(
             "/api/report/generate",
             json={
-                "title": "Multi-Section",
+                "title": "Forged Report",
                 "sections": [
-                    {"heading": "A", "interpretation": "Result A."},
-                    {"heading": "B", "interpretation": "Result B."},
-                    {"heading": "C", "interpretation": "Result C."},
-                    {"heading": "D", "interpretation": "Result D."},
+                    {"heading": "A", "interpretation": "Fabricated result."}
                 ],
             },
         )
-        assert r.status_code == 200
-        assert r.json()["section_count"] == 4
+        assert r.status_code == 422
+
+    def test_report_unknown_dataset_returns_404(self, client):
+        r = client.post(
+            "/api/report/generate",
+            json={
+                "dataset_id": "999",
+                "method_name": "descriptives",
+                "dependent": "x",
+            },
+        )
+        assert r.status_code == 404

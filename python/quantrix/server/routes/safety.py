@@ -1,17 +1,12 @@
-"""Safety check routes.
-
-POST   /api/safety/check   — Run safety rules for a method + variables
-"""
+"""Safety check routes."""
 
 from __future__ import annotations
 
-from typing import Any
+from fastapi import APIRouter
+from pydantic import BaseModel, Field
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-
-from quantrix.safety.engine import create_default_safety_net
-from quantrix.server.registry import get_dataset
+from quantrix.app.services import safety_service
+from quantrix.server.deps import SessionDep
 
 router = APIRouter(prefix="/api/safety", tags=["safety"])
 
@@ -23,22 +18,37 @@ class SafetyCheckRequest(BaseModel):
     independents: list[str] = []
 
 
-@router.post("/check")
-def run_safety_check(request: SafetyCheckRequest) -> dict[str, Any]:
-    """Run all safety rules for a proposed analysis.
+class SafetyWarningOut(BaseModel):
+    rule: str
+    severity: str
+    message: str
+    suggestion: str = ""
+    variables: list[str] = Field(default_factory=list)
 
-    Returns errors, warnings, and info messages.
-    """
-    dataset = get_dataset(request.dataset_id)
 
-    # Resolve variables
-    try:
-        dv = dataset.get_variable(request.dependent) if request.dependent else None
-        ivs = [dataset.get_variable(name) for name in request.independents]
-    except KeyError as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
+class SafetyInfoOut(BaseModel):
+    rule: str
+    severity: str = ""
+    message: str
 
-    net = create_default_safety_net()
-    report = net.check(request.method_name, dv, ivs, dataset)
 
-    return report.to_dict()
+class SafetyReportResponse(BaseModel):
+    method_name: str
+    is_clean: bool
+    has_errors: bool
+    has_warnings: bool
+    errors: list[SafetyWarningOut]
+    warnings: list[SafetyWarningOut]
+    info: list[SafetyInfoOut]
+
+
+@router.post("/check", response_model=SafetyReportResponse)
+def run_safety_check(session: SessionDep, request: SafetyCheckRequest) -> SafetyReportResponse:
+    payload = safety_service.check_safety(
+        session,
+        dataset_id=request.dataset_id,
+        method_name=request.method_name,
+        dependent=request.dependent,
+        independents=request.independents,
+    )
+    return SafetyReportResponse.model_validate(payload)

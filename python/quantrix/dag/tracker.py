@@ -63,18 +63,3 @@ class OperationTracker:
             for dep_id in deps:
                 self.dag.add_edge(UUID(dep_id), node.id, "depends_on")
         return str(node.id)
-
-
-_tracker: OperationTracker | None = None
-
-
-def get_tracker() -> OperationTracker:
-    global _tracker
-    if _tracker is None:
-        _tracker = OperationTracker()
-    return _tracker
-
-
-def reset_tracker() -> None:
-    global _tracker
-    _tracker = OperationTracker()

@@ -16,7 +16,7 @@ interface DatasetState {
 }
 
 export function DataMode() {
-  const { setDataset: setCtxDataset } = useDataset();
+  const { setDataset: setCtxDataset, setReport } = useDataset();
   const [local, setLocal] = useState<DatasetState | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,12 +31,13 @@ export function DataMode() {
       const full = { datasetId: summary.dataset_id, summary, variables: vars.variables, table };
       setLocal(full);
       setCtxDataset({ datasetId: summary.dataset_id, name: summary.name, nRows: summary.n_rows, nColumns: summary.n_columns, variables: vars.variables });
+      setReport(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed");
     } finally {
       setLoading(false);
     }
-  }, [setCtxDataset]);
+  }, [setCtxDataset, setReport]);
 
   if (loading) return <div style={S.center}><p>Loading...</p></div>;
   if (error) return <div style={S.center}><ImportDropzone onImport={handleImport} /><div style={S.error}>{error}</div></div>;

@@ -7,9 +7,25 @@ Markdown (for preview), HTML, and structured JSON (for .docx/.qmd export).
 
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+
+
+def _html_text(value: object) -> str:
+    """Escape text for safe interpolation into HTML text nodes."""
+    return html.escape(str(value), quote=False)
+
+
+def _md_inline(value: object) -> str:
+    """Neutralise newlines in single-line markdown metadata."""
+    return str(value).replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
+def _md_cell(value: object) -> str:
+    """Escape markdown table cell content (pipes and newlines)."""
+    return _md_inline(value).replace("|", "\\|")
 
 
 @dataclass
@@ -79,16 +95,16 @@ class ReportGenerator:
         lines: list[str] = []
 
         # Title
-        lines.append(f"# {report.title}")
+        lines.append(f"# {_md_inline(report.title)}")
         lines.append("")
 
         # Method section (dataset info)
         if report.dataset_name:
             lines.append("## Method")
             lines.append("")
-            lines.append(f"Data were obtained from the **{report.dataset_name}** dataset")
+            lines.append(f"Data were obtained from the **{_md_inline(report.dataset_name)}** dataset")
             lines.append(
-                f"({report.source_format.upper() if report.source_format else 'CSV'} format), "
+                f"({_md_inline(report.source_format.upper() if report.source_format else 'CSV')} format), "
             )
             lines.append(f"containing N = {report.n_rows} observations ")
             lines.append(f"across {report.n_columns} variables.")
@@ -101,13 +117,13 @@ class ReportGenerator:
 
         for _i, section in enumerate(report.sections):
             if section.heading:
-                lines.append(f"### {section.heading}")
+                lines.append(f"### {_md_inline(section.heading)}")
                 lines.append("")
             if section.subheading:
-                lines.append(f"**{section.subheading}**")
+                lines.append(f"**{_md_inline(section.subheading)}**")
                 lines.append("")
 
-            # Interpretation text
+            # Interpretation text (server-generated markdown)
             if section.interpretation:
                 lines.append(section.interpretation.strip())
                 lines.append("")
@@ -119,7 +135,7 @@ class ReportGenerator:
 
             # Safety notes
             for note in section.safety_notes:
-                lines.append(f"> Warning: {note}")
+                lines.append(f"> Warning: {_md_inline(note)}")
                 lines.append("")
 
         # Limitations
@@ -127,7 +143,7 @@ class ReportGenerator:
             lines.append("## Limitations")
             lines.append("")
             for lim in report.limitations:
-                lines.append(f"- {lim}")
+                lines.append(f"- {_md_inline(lim)}")
             lines.append("")
 
         # Footer
@@ -140,13 +156,13 @@ class ReportGenerator:
         parts: list[str] = ['<div class="quantrix-report">']
 
         if report.title:
-            parts.append(f"<h1>{report.title}</h1>")
+            parts.append(f"<h1>{_html_text(report.title)}</h1>")
 
         if report.dataset_name:
             parts.append("<h2>Method</h2>")
             parts.append(
-                f"<p>Data were obtained from the <strong>{report.dataset_name}</strong> "
-                f"dataset ({report.source_format.upper() if report.source_format else 'CSV'} format), "
+                f"<p>Data were obtained from the <strong>{_html_text(report.dataset_name)}</strong> "
+                f"dataset ({_html_text(report.source_format.upper() if report.source_format else 'CSV')} format), "
                 f"containing N = {report.n_rows} observations "
                 f"across {report.n_columns} variables.</p>"
             )
@@ -156,14 +172,14 @@ class ReportGenerator:
 
         for section in report.sections:
             if section.heading:
-                parts.append(f"<h3>{section.heading}</h3>")
+                parts.append(f"<h3>{_html_text(section.heading)}</h3>")
             if section.subheading:
-                parts.append(f"<p><strong>{section.subheading}</strong></p>")
+                parts.append(f"<p><strong>{_html_text(section.subheading)}</strong></p>")
             if section.interpretation:
                 for para in section.interpretation.strip().split("\n\n"):
                     txt = para.strip().replace("\n", " ")
                     if txt:
-                        parts.append(f"<p>{txt}</p>")
+                        parts.append(f"<p>{_html_text(txt)}</p>")
 
             for table in section.tables:
                 parts.append(self._render_table_html(table))
@@ -171,14 +187,14 @@ class ReportGenerator:
             if section.safety_notes:
                 parts.append("<ul>")
                 for note in section.safety_notes:
-                    parts.append(f"<li>{note}</li>")
+                    parts.append(f"<li>{_html_text(note)}</li>")
                 parts.append("</ul>")
 
         if report.limitations:
             parts.append("<h2>Limitations</h2>")
             parts.append("<ul>")
             for lim in report.limitations:
-                parts.append(f"<li>{lim}</li>")
+                parts.append(f"<li>{_html_text(lim)}</li>")
             parts.append("</ul>")
 
         parts.append("<hr/>")
@@ -193,12 +209,12 @@ class ReportGenerator:
         lines: list[str] = ["<table>"]
         title = table.get("title", "")
         if title:
-            lines.append(f"<caption>{title}</caption>")
+            lines.append(f"<caption>{_html_text(title)}</caption>")
         columns: list[str] = table.get("columns", [])
         if columns:
             lines.append("<thead><tr>")
             for c in columns:
-                lines.append(f"<th>{c}</th>")
+                lines.append(f"<th>{_html_text(c)}</th>")
             lines.append("</tr></thead>")
         rows: list[list[Any]] = table.get("rows", [])
         if rows:
@@ -206,12 +222,16 @@ class ReportGenerator:
             for row in rows:
                 lines.append("<tr>")
                 for cell in row:
-                    lines.append(f"<td>{'&mdash;' if cell is None else cell}</td>")
+                    lines.append(
+                        f"<td>{'&mdash;' if cell is None else _html_text(cell)}</td>"
+                    )
                 lines.append("</tr>")
             lines.append("</tbody>")
         notes = table.get("notes", "")
         if notes:
-            lines.append(f"<tfoot><tr><td colspan='{len(columns) or 1}'><em>{notes}</em></td></tr></tfoot>")
+            lines.append(
+                f"<tfoot><tr><td colspan='{len(columns) or 1}'><em>{_html_text(notes)}</em></td></tr></tfoot>"
+            )
         lines.append("</table>")
         return "\n".join(lines)
 
@@ -221,7 +241,7 @@ class ReportGenerator:
 
         title = table.get("title", "")
         if title:
-            lines.append(f"**{title}**")
+            lines.append(f"**{_md_inline(title)}**")
             lines.append("")
 
         columns: list[str] = table.get("columns", [])
@@ -231,23 +251,23 @@ class ReportGenerator:
             # Simple key-value table
             for key, val in table.items():
                 if key not in ("title", "columns", "rows", "notes"):
-                    lines.append(f"- **{key}**: {val}")
+                    lines.append(f"- **{_md_inline(key)}**: {_md_inline(val)}")
             return lines
 
         # Header
-        header = "| " + " | ".join(str(c) for c in columns) + " |"
+        header = "| " + " | ".join(_md_cell(c) for c in columns) + " |"
         sep = "|" + "|".join("---" for _ in columns) + "|"
         lines.append(header)
         lines.append(sep)
 
         # Rows
         for row in rows:
-            cells = [str(c) if c is not None else "—" for c in row]
+            cells = [_md_cell(c) if c is not None else "—" for c in row]
             lines.append("| " + " | ".join(cells) + " |")
 
         notes = table.get("notes", "")
         if notes:
-            lines.append(f"*Note.* {notes}")
+            lines.append(f"*Note.* {_md_inline(notes)}")
 
         return lines
 

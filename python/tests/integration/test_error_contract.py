@@ -6,7 +6,6 @@ import io
 
 from fastapi.testclient import TestClient
 
-from quantrix.dag.tracker import get_tracker, reset_tracker
 from quantrix.server.app import app
 
 
@@ -24,7 +23,6 @@ def _import(client: TestClient, name: str, content: bytes) -> str:
 
 
 def test_method_error_returns_422_and_does_not_record_dag():
-    reset_tracker()
     client = _client()
     did = _import(
         client,
@@ -42,13 +40,12 @@ def test_method_error_returns_422_and_does_not_record_dag():
     )
     assert r.status_code == 422
     assert "Need exactly 2 groups" in r.json()["detail"]
-    methods = [node.method for node in get_tracker().dag.nodes.values()]
+    dag = client.get("/api/dag").json()
+    methods = [node["method"] for node in dag["nodes"]]
     assert "independent_ttest" not in methods
-    reset_tracker()
 
 
 def test_successful_execute_includes_safety_report():
-    reset_tracker()
     client = _client()
     did = _import(
         client,
@@ -68,17 +65,12 @@ def test_successful_execute_includes_safety_report():
     body = r.json()
     assert body["errors"] == []
     assert body["safety_report"]["method_name"] == "independent_ttest"
-    analysis_nodes = [
-        node
-        for node in get_tracker().dag.nodes.values()
-        if node.kind.value == "analysis"
-    ]
+    dag = client.get("/api/dag").json()
+    analysis_nodes = [node for node in dag["nodes"] if node["kind"] == "analysis"]
     assert len(analysis_nodes) == 1
-    reset_tracker()
 
 
 def test_null_group_does_not_block_ttest():
-    reset_tracker()
     client = _client()
     did = _import(
         client,
@@ -96,7 +88,6 @@ def test_null_group_does_not_block_ttest():
     )
     assert r.status_code == 200
     assert r.json()["has_errors"] is False
-    reset_tracker()
 
 
 def test_safety_check_unknown_variable_returns_422():
@@ -170,7 +161,6 @@ def test_plan_structured_unknown_variable_returns_422():
 
 
 def test_dag_export_accepts_spss_alias():
-    reset_tracker()
     client = _client()
     did = _import(client, "desc.csv", b"x\n1\n2\n3\n4\n")
     executed = client.post(
@@ -189,4 +179,50 @@ def test_dag_export_accepts_spss_alias():
         assert "DESCRIPTIVES" in r.json()["code"]
     bad = client.post("/api/dag/export", json={"language": "nope", "dataset_name": "desc"})
     assert bad.status_code == 400
-    reset_tracker()
+
+
+def test_internal_analysis_error_returns_500(monkeypatch):
+    from quantrix.app.services import analysis_service
+
+    def fake_execute(*args, **kwargs):
+        return {"errors": ["secret internal detail"], "internal_error": True}
+
+    monkeypatch.setattr(analysis_service, "execute_analysis", fake_execute)
+    client = _client()
+    did = _import(
+        client,
+        "internal.csv",
+        b"score,group\n1,A\n2,A\n3,A\n4,A\n5,B\n6,B\n7,B\n8,B\n",
+    )
+    r = client.post(
+        "/api/analysis/execute",
+        json={
+            "dataset_id": did,
+            "method_name": "independent_ttest",
+            "dependent": "score",
+            "independents": ["group"],
+        },
+    )
+    assert r.status_code == 500
+    assert r.json()["detail"] == "Analysis failed due to an internal error."
+    assert "secret" not in r.json()["detail"]
+
+
+def test_report_blocked_by_safety_returns_409():
+    client = _client()
+    did = _import(
+        client,
+        "blocked.csv",
+        b"score,group\n1,A\n2,B\n3,B\n4,B\n5,B\n",
+    )
+    r = client.post(
+        "/api/report/generate",
+        json={
+            "dataset_id": did,
+            "method_name": "independent_ttest",
+            "dependent": "score",
+            "independents": ["group"],
+        },
+    )
+    assert r.status_code == 409
+    assert "safety" in r.json()["detail"].lower()

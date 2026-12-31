@@ -4,7 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { AnalysisMode } from "./modes/AnalysisMode";
 import { DataMode } from "./modes/DataMode";
 import { ReportMode } from "./modes/ReportMode";
-import type { VariableDetail } from "../api/client";
+import type { ReportResult, VariableDetail } from "../api/client";
 
 /* ── Shared Dataset Context ──────────────────────────── */
 
@@ -19,11 +19,15 @@ export interface DatasetInfo {
 interface DatasetCtx {
   dataset: DatasetInfo | null;
   setDataset: (d: DatasetInfo | null) => void;
+  report: ReportResult | null;
+  setReport: (r: ReportResult | null) => void;
 }
 
 const DatasetContext = createContext<DatasetCtx>({
   dataset: null,
   setDataset: () => {},
+  report: null,
+  setReport: () => {},
 });
 
 export function useDataset() {
@@ -37,9 +41,10 @@ type Mode = "data" | "analysis" | "report";
 export function App() {
   const [mode, setMode] = useState<Mode>("data");
   const [dataset, setDataset] = useState<DatasetInfo | null>(null);
+  const [report, setReport] = useState<ReportResult | null>(null);
 
   return (
-    <DatasetContext.Provider value={{ dataset, setDataset }}>
+    <DatasetContext.Provider value={{ dataset, setDataset, report, setReport }}>
       <div style={styles.shell}>
         <aside style={styles.sidebar}>
           <div style={styles.logo}>Quantrix</div>

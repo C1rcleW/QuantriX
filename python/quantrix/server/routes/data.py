@@ -1,255 +1,133 @@
-"""Data import and exploration routes.
-
-POST   /api/data/import      — Upload file, return Dataset with metadata
-GET    /api/data/{id}        — Get dataset summary
-GET    /api/data/{id}/variables — Get variable metadata list
-GET    /api/data/{id}/profile  — Get data profile (json or markdown)
-GET    /api/data/{id}/table   — Get paginated data table
-"""
+"""Data import and exploration routes."""
 
 from __future__ import annotations
 
-import logging
-import tempfile
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from pydantic import BaseModel
 
-from quantrix.dag.tracker import get_tracker
-from quantrix.data.inference.missing_detector import MissingDetector
-from quantrix.data.inference.type_detector import TypeDetector
-from quantrix.data.profile import ProfileGenerator
-from quantrix.data.readers.csv import CsvReader
-from quantrix.data.readers.sav import SpssReader
-from quantrix.server.registry import get_dataset, register_dataset, set_import_node_id
-
-logger = logging.getLogger(__name__)
+from quantrix.app.services import dataset_service, import_service
+from quantrix.server.deps import SessionDep
 
 router = APIRouter(prefix="/api/data", tags=["data"])
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
-# ── Reader registry ──
 
-_READERS: dict[str, SpssReader | CsvReader] = {
-    ".sav": SpssReader(),
-    ".zsav": SpssReader(),
-    ".csv": CsvReader(),
-    ".tsv": CsvReader(),
-    ".txt": CsvReader(),
-}
-
-
-def _get_reader(extension: str) -> SpssReader | CsvReader:
-    ext = extension.lower()
-    reader = _READERS.get(ext)
-    if reader is None:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported format: {ext}",
-        )
-    return reader
+class VariableSummaryOut(BaseModel):
+    name: str
+    label: str
+    display_name: str
+    variable_type: str
+    n_valid: int
+    missing_count: int
+    missing_percentage: float
+    n_unique: int | None = None
 
 
-# ── POST /api/data/import ──
+class ImportResponse(BaseModel):
+    dataset_id: str
+    name: str
+    source_format: str
+    n_rows: int
+    n_columns: int
+    variables: list[VariableSummaryOut]
 
 
-@router.post("/import")
+class DatasetResponse(BaseModel):
+    dataset_id: str
+    name: str
+    source_format: str
+    n_rows: int
+    n_columns: int
+    variable_count: int
+
+
+class ValueLabelOut(BaseModel):
+    value: int | float | str
+    label: str
+
+
+class VariableStatsOut(BaseModel):
+    min: float | None = None
+    max: float | None = None
+    mean: float | None = None
+    std_dev: float | None = None
+
+
+class VariableDetailOut(VariableSummaryOut):
+    measure_level: str
+    missing_pattern: str
+    is_complete: bool
+    is_categorical: bool
+    is_continuous: bool
+    value_labels: list[ValueLabelOut]
+    has_more_labels: bool
+    stats: VariableStatsOut | None = None
+
+
+class VariablesResponse(BaseModel):
+    dataset_id: str
+    variables: list[VariableDetailOut]
+
+
+class TableResponse(BaseModel):
+    dataset_id: str
+    total_rows: int
+    offset: int
+    limit: int
+    columns: list[str]
+    rows: list[list[str | None]]
+
+
+@router.post("/import", response_model=ImportResponse)
 async def import_file(
+    session: SessionDep,
     file: UploadFile = File(description="Data file to import"),  # noqa: B008
-) -> dict[str, Any]:
+) -> ImportResponse:
     """Upload a data file and return parsed Dataset metadata."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename provided")
 
-    suffix = Path(file.filename).suffix
-    reader = _get_reader(suffix)
-
-    original_name = Path(file.filename).stem
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=413,
             detail="File too large. Maximum upload size is 50 MB.",
         )
-    with tempfile.NamedTemporaryFile(
-        prefix=f"{original_name}_", suffix=suffix, delete=False
-    ) as tmp:
-        tmp.write(content)
-        tmp_path = tmp.name
 
-    try:
-        dataset = reader.read(tmp_path)
-        dataset.name = original_name
-    except Exception:
-        logger.exception("Failed to parse uploaded %s file", suffix)
-        raise HTTPException(
-            status_code=422,
-            detail="Failed to parse the uploaded file. Check the file format and contents.",
-        ) from None
-    finally:
-        Path(tmp_path).unlink(missing_ok=True)
-
-    # Run inference pipeline
-    if dataset.data is not None:
-        TypeDetector().refine(dataset.variables, dataset.data)
-        MissingDetector().analyze(dataset.variables, dataset.data)
-
-    dataset_id = register_dataset(dataset)
-
-    tracker = get_tracker()
-    node_id = tracker.record_import(dataset, file.filename)
-    set_import_node_id(dataset_id, node_id)
-
-    return {
-        "dataset_id": dataset_id,
-        "name": dataset.name,
-        "source_format": dataset.source_format,
-        "n_rows": dataset.n_rows,
-        "n_columns": dataset.n_columns,
-        "variables": [
-            {
-                "name": v.name,
-                "label": v.label,
-                "display_name": v.display_name,
-                "variable_type": v.variable_type.value,
-                "n_valid": v.n_valid,
-                "missing_count": v.missing_count,
-                "missing_percentage": round(v.missing_percentage, 1),
-                "n_unique": v.n_unique,
-            }
-            for v in dataset.variables
-        ],
-    }
+    payload = import_service.import_upload(session, file.filename, content)
+    return ImportResponse.model_validate(payload)
 
 
-# ── GET /api/data/{dataset_id} ──
+@router.get("/{dataset_id}", response_model=DatasetResponse)
+def get_dataset_summary(session: SessionDep, dataset_id: str) -> DatasetResponse:
+    payload = dataset_service.dataset_summary(session, dataset_id)
+    return DatasetResponse.model_validate(payload)
 
 
-@router.get("/{dataset_id}")
-def get_dataset_summary(dataset_id: str) -> dict[str, Any]:
-    ds = get_dataset(dataset_id)
-    return {
-        "dataset_id": dataset_id,
-        "name": ds.name,
-        "source_format": ds.source_format,
-        "n_rows": ds.n_rows,
-        "n_columns": ds.n_columns,
-        "variable_count": len(ds.variables),
-    }
+@router.get("/{dataset_id}/variables", response_model=VariablesResponse)
+def get_variables(session: SessionDep, dataset_id: str) -> VariablesResponse:
+    payload = dataset_service.variables_payload(session, dataset_id)
+    return VariablesResponse.model_validate(payload)
 
 
-# ── GET /api/data/{dataset_id}/variables ──
-
-
-@router.get("/{dataset_id}/variables")
-def get_variables(dataset_id: str) -> dict[str, Any]:
-    ds = get_dataset(dataset_id)
-    return {
-        "dataset_id": dataset_id,
-        "variables": [
-            {
-                "name": v.name,
-                "label": v.label,
-                "display_name": v.display_name,
-                "variable_type": v.variable_type.value,
-                "measure_level": v.measure_level.value,
-                "n_valid": v.n_valid,
-                "missing_count": v.missing_count,
-                "missing_percentage": round(v.missing_percentage, 1),
-                "missing_pattern": v.missing_pattern.value,
-                "n_unique": v.n_unique,
-                "is_complete": v.is_complete,
-                "is_categorical": v.is_categorical,
-                "is_continuous": v.is_continuous,
-                "value_labels": [
-                    {"value": vl.value, "label": vl.label} for vl in v.value_labels[:20]
-                ],
-                "has_more_labels": len(v.value_labels) > 20,
-                "stats": (
-                    {
-                        "min": v.min_value,
-                        "max": v.max_value,
-                        "mean": v.mean,
-                        "std_dev": v.std_dev,
-                    }
-                    if v.is_continuous
-                    else None
-                ),
-            }
-            for v in ds.variables
-        ],
-    }
-
-
-# ── GET /api/data/{dataset_id}/profile ──
-
-
-@router.get("/{dataset_id}/profile")
+@router.get("/{dataset_id}/profile", response_model=None)
 def get_profile(
+    session: SessionDep,
     dataset_id: str,
     format: str = Query(default="json"),
 ) -> dict[str, Any] | str:
-    ds = get_dataset(dataset_id)
-    generator = ProfileGenerator()
-    profile = generator.generate(ds)
-
-    if format == "markdown":
-        return profile.to_markdown()
-
-    return {
-        "dataset_id": dataset_id,
-        "dataset_name": profile.dataset_name,
-        "n_rows": profile.n_rows,
-        "n_columns": profile.n_columns,
-        "total_missing_cells": profile.total_missing_cells,
-        "overall_missing_rate": profile.overall_missing_rate,
-        "n_complete_cases": profile.n_complete_cases,
-        "n_incomplete_cases": profile.n_incomplete_cases,
-        "quality_flags": {
-            "has_high_missing": profile.has_high_missing,
-            "has_constant_variables": profile.has_constant_variables,
-        },
-        "variable_profiles": [
-            {
-                "name": vp.name,
-                "display_name": vp.display_name,
-                "variable_type": vp.variable_type,
-                "completeness_pct": vp.completeness_pct,
-                "n_valid": vp.n_valid,
-                "n_unique": vp.n_unique,
-                "quality_note": vp.quality_note,
-            }
-            for vp in profile.variable_profiles
-        ],
-    }
+    return dataset_service.profile_payload(session, dataset_id, format)
 
 
-# ── GET /api/data/{dataset_id}/table ──
-
-
-@router.get("/{dataset_id}/table")
+@router.get("/{dataset_id}/table", response_model=TableResponse)
 def get_table(
+    session: SessionDep,
     dataset_id: str,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
-) -> dict[str, Any]:
-    ds = get_dataset(dataset_id)
-    df = ds.data
-    if df is None:
-        raise HTTPException(status_code=404, detail="No data loaded")
-
-    total = df.height
-    slice_df = df.slice(offset, limit)
-    rows = slice_df.rows()
-    columns = df.columns
-
-    return {
-        "dataset_id": dataset_id,
-        "total_rows": total,
-        "offset": offset,
-        "limit": limit,
-        "columns": columns,
-        "rows": [[str(v) if v is not None else None for v in row] for row in rows],
-    }
+) -> TableResponse:
+    payload = dataset_service.table_payload(session, dataset_id, offset, limit)
+    return TableResponse.model_validate(payload)

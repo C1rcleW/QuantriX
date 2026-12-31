@@ -11,15 +11,15 @@ import pyreadstat
 import pytest
 from pyreadstat.pyclasses import MissingRange
 
-from quantrix.dag.tracker import reset_tracker
+from quantrix.server.app import app, reset_session
 
 
 @pytest.fixture(autouse=True)
-def _reset_dag_tracker():
-    """Keep the process-global provenance tracker isolated between tests."""
-    reset_tracker()
+def _reset_app_session():
+    """Give every test a fresh in-memory session (datasets + DAG)."""
+    reset_session(app)
     yield
-    reset_tracker()
+    reset_session(app)
 
 
 def create_simple_sav(path: Path) -> Path:

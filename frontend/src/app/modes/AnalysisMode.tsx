@@ -1,8 +1,8 @@
 /** Analysis mode — guided wizard + free text → plan → execute → safety → interpret → report. */
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { AnalysisExecutionResult, AnalysisPlan, Interpretation, PlanRecommendation, SafetyReport } from "../../api/client";
-import { executeAnalysis, generateReport, getAnalysisPlan, getAnalysisPlanStructured, getInterpretation, runSafetyCheck } from "../../api/client";
+import { executeAnalysis, generateReport, getAnalysisPlan, getAnalysisPlanStructured, getInterpretation, isAbortError, runSafetyCheck } from "../../api/client";
 import { ChartPanel } from "../../features/charts/ChartPanel";
 import { useDataset } from "../App";
 
@@ -28,7 +28,7 @@ function varTypeLabel(t: string): string {
 }
 
 export function AnalysisMode() {
-  const { dataset } = useDataset();
+  const { dataset, setReport } = useDataset();
   const [mode, setMode] = useState<InputMode>("guided");
   const [question, setQuestion] = useState("");
   const [selectedGoal, setSelectedGoal] = useState<string>("describe");
@@ -41,6 +41,12 @@ export function AnalysisMode() {
   const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const planController = useRef<AbortController | null>(null);
+  const runController = useRef<AbortController | null>(null);
+  const interpretController = useRef<AbortController | null>(null);
+  const planSeq = useRef(0);
+  const runSeq = useRef(0);
+  const interpretSeq = useRef(0);
 
   const hasData = dataset && dataset.datasetId;
   const goalDef = GOALS.find(g => g.key === selectedGoal) || GOALS[0];
@@ -48,96 +54,132 @@ export function AnalysisMode() {
 
   const handleAskFree = useCallback(async () => {
     if (!question.trim() || !dataset) return;
+    planController.current?.abort();
+    const controller = new AbortController();
+    planController.current = controller;
+    const seq = ++planSeq.current;
     setLoading(true); setError(null); setPlan(null); setSafety(null); setStatResult(null); setInterpretation(null); setSelectedMethod(null);
     try {
-      const result = await getAnalysisPlan(dataset.datasetId, question);
+      const result = await getAnalysisPlan(dataset.datasetId, question, controller.signal);
+      if (seq !== planSeq.current) return;
       setPlan(result);
       if (result.recommendations.length > 0) setSelectedMethod(result.recommendations[0]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
-    } finally { setLoading(false); }
+      if (seq === planSeq.current && !isAbortError(e)) {
+        setError(e instanceof Error ? e.message : "Failed");
+      }
+    } finally {
+      if (seq === planSeq.current) setLoading(false);
+    }
   }, [question, dataset]);
 
   const handleAskGuided = useCallback(async () => {
     if (!dataset) return;
     if (!dvName && selectedGoal !== "describe") return;
+    planController.current?.abort();
+    const controller = new AbortController();
+    planController.current = controller;
+    const seq = ++planSeq.current;
     setLoading(true); setError(null); setPlan(null); setSafety(null); setStatResult(null); setInterpretation(null); setSelectedMethod(null);
     try {
       const ivs = ivName ? [ivName] : [];
-      const result = await getAnalysisPlanStructured(dataset.datasetId, selectedGoal, dvName || null, ivs);
+      const result = await getAnalysisPlanStructured(dataset.datasetId, selectedGoal, dvName || null, ivs, controller.signal);
+      if (seq !== planSeq.current) return;
       setPlan(result);
       if (result.recommendations.length > 0) setSelectedMethod(result.recommendations[0]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
-    } finally { setLoading(false); }
+      if (seq === planSeq.current && !isAbortError(e)) {
+        setError(e instanceof Error ? e.message : "Failed");
+      }
+    } finally {
+      if (seq === planSeq.current) setLoading(false);
+    }
   }, [dataset, selectedGoal, dvName, ivName]);
 
   const handleSelectAndRun = useCallback(async (rec: PlanRecommendation) => {
     if (!dataset) return;
+    runController.current?.abort();
+    const controller = new AbortController();
+    runController.current = controller;
+    const seq = ++runSeq.current;
     setSelectedMethod(rec); setSafety(null); setStatResult(null); setInterpretation(null); setError(null);
     try {
-      const s = await runSafetyCheck(dataset.datasetId, rec.method_name, rec.matched_variables.dependent, rec.matched_variables.independents);
+      const s = await runSafetyCheck(dataset.datasetId, rec.method_name, rec.matched_variables.dependent, rec.matched_variables.independents, controller.signal);
+      if (seq !== runSeq.current) return;
       setSafety(s);
       if (s.has_errors) {
         setError(`Analysis blocked: ${s.errors.map(e => e.message).join("; ")}`);
         return;
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Safety check failed");
+      if (seq === runSeq.current && !isAbortError(e)) {
+        setError(e instanceof Error ? e.message : "Safety check failed");
+      }
       return;
     }
     try {
-      const data = await executeAnalysis(dataset.datasetId, rec.method_name, rec.matched_variables.dependent, rec.matched_variables.independents);
+      const data = await executeAnalysis(dataset.datasetId, rec.method_name, rec.matched_variables.dependent, rec.matched_variables.independents, controller.signal);
+      if (seq !== runSeq.current) return;
       setStatResult(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Analysis execution failed");
+      if (seq === runSeq.current && !isAbortError(e)) {
+        setError(e instanceof Error ? e.message : "Analysis execution failed");
+      }
     }
   }, [dataset]);
 
   const handleInterpret = useCallback(async () => {
     if (!statResult || !selectedMethod) return;
+    interpretController.current?.abort();
+    const controller = new AbortController();
+    interpretController.current = controller;
+    const seq = ++interpretSeq.current;
     try {
       const stats: Record<string, unknown> = {
         dv_label: statResult.dv_label || selectedMethod.matched_variables.dependent || "outcome",
         iv_label: statResult.iv_label || (selectedMethod.matched_variables.independents[0] || "predictor"),
       };
-      if (statResult.statistics && typeof statResult.statistics === "object") {
-        Object.assign(stats, statResult.statistics as Record<string, unknown>);
-      }
-      if (statResult.effect_sizes && typeof statResult.effect_sizes === "object") {
-        const es = statResult.effect_sizes as Record<string, unknown>;
+      if (statResult.statistics) Object.assign(stats, statResult.statistics);
+      if (statResult.effect_sizes) {
+        const es = statResult.effect_sizes;
         if ("cohens_d" in es) stats.cohens_d = es.cohens_d;
         if ("r" in es) stats.r = es.r;
         if ("eta_squared" in es) stats.eta_squared = es.eta_squared;
         if ("r_squared" in es) stats.r_squared = es.r_squared;
       }
       if (statResult.group_labels) stats.group_labels = statResult.group_labels;
-      if (statResult.misc && typeof statResult.misc === "object") {
-        Object.assign(stats, statResult.misc as Record<string, unknown>);
-      }
+      if (statResult.misc) Object.assign(stats, statResult.misc);
       if (statResult.sig_text) stats.sig_text = statResult.sig_text;
       if (statResult.effect_size_text) stats.effect_size_text = statResult.effect_size_text;
 
       const safetyWarnings = safety ? [...safety.errors, ...safety.warnings] : undefined;
-      const interp = await getInterpretation(selectedMethod.method_name, stats, safetyWarnings);
+      const interp = await getInterpretation(selectedMethod.method_name, stats, safetyWarnings, controller.signal);
+      if (seq !== interpretSeq.current) return;
       setInterpretation(interp);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Interpretation failed");
+      if (seq === interpretSeq.current && !isAbortError(e)) {
+        setError(e instanceof Error ? e.message : "Interpretation failed");
+      }
     }
   }, [statResult, selectedMethod, safety]);
 
   const handleReport = useCallback(async () => {
-    if (!interpretation || !dataset) return;
+    if (!selectedMethod || !dataset) return;
     try {
-      const report = await generateReport(`${dataset.name} Analysis`, [
-        { heading: selectedMethod?.method_name || "Results", interpretation: interpretation.detailed || interpretation.summary, safety_notes: interpretation.limitations },
-      ], { name: dataset.name, n_rows: dataset.nRows, n_columns: dataset.nColumns });
+      const report = await generateReport({
+        title: `${dataset.name} Analysis`,
+        dataset_id: dataset.datasetId,
+        method_name: selectedMethod.method_name,
+        dependent: selectedMethod.matched_variables.dependent,
+        independents: selectedMethod.matched_variables.independents,
+      });
+      setReport(report);
       const blob = new Blob([report.markdown], { type: "text/markdown" });
       window.open(URL.createObjectURL(blob), "_blank");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Report failed");
     }
-  }, [interpretation, dataset, selectedMethod]);
+  }, [dataset, selectedMethod, setReport]);
 
   if (!hasData) {
     return <div style={S.center}><p style={{ color: "#888" }}>No dataset loaded. Switch to <strong>Data</strong> tab and import a file first.</p></div>;
@@ -271,10 +313,10 @@ export function AnalysisMode() {
                   <strong>{statResult.sig_text}</strong>
                   {statResult.effect_size_text && <span> · {statResult.effect_size_text}</span>}
                 </div>
-                {statResult.tables && (statResult.tables as any[]).slice(0, 1).map((t: any, i: number) => (
+                {statResult.tables && statResult.tables.slice(0, 1).map((t, i) => (
                   <table key={i} style={{ width: "100%", fontSize: 11, borderCollapse: "collapse", marginBottom: 8 }}>
-                    {t.columns && <thead><tr>{t.columns.map((c: string, j: number) => <th key={j} style={{ textAlign: "left", padding: "2px 6px", borderBottom: "1px solid #ddd" }}>{c}</th>)}</tr></thead>}
-                    <tbody>{t.rows?.slice(0, 8).map((r: any[], j: number) => <tr key={j}>{r.map((c: any, k: number) => <td key={k} style={{ padding: "2px 6px", borderBottom: "1px solid #f0f0f0" }}>{String(c ?? "—")}</td>)}</tr>)}</tbody>
+                    {t.columns && <thead><tr>{t.columns.map((c, j) => <th key={j} style={{ textAlign: "left", padding: "2px 6px", borderBottom: "1px solid #ddd" }}>{c}</th>)}</tr></thead>}
+                    <tbody>{t.rows?.slice(0, 8).map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k} style={{ padding: "2px 6px", borderBottom: "1px solid #f0f0f0" }}>{String(c ?? "—")}</td>)}</tr>)}</tbody>
                   </table>
                 ))}
                 {interpretation ? (
@@ -282,7 +324,7 @@ export function AnalysisMode() {
                 ) : (
                   <button style={{ padding: "6px 14px", background: "#1a73e8", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer", fontSize: 13 }} onClick={handleInterpret}>Explain Results</button>
                 )}
-                {statResult.charts && <ChartPanel charts={statResult.charts as any[]} />}
+                {statResult.charts && <ChartPanel charts={statResult.charts} />}
               </div>
             ) : (
               <div style={{ fontSize: 12, color: "#888" }}>Select a method above to run analysis.</div>

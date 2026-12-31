@@ -6,7 +6,7 @@ from quantrix.dag.exporters.python import export_python
 from quantrix.dag.exporters.r import export_r
 from quantrix.dag.exporters.syntax import export_syntax
 from quantrix.dag.graph import AnalysisDAG, NodeKind, NodeStatus, ProvenanceNode
-from quantrix.dag.tracker import OperationTracker, reset_tracker
+from quantrix.dag.tracker import OperationTracker
 
 
 class TestDAG:
@@ -63,10 +63,7 @@ class TestDAG:
 
 class TestTracker:
     def test_track_import_and_analysis(self):
-        reset_tracker()
-        from quantrix.dag.tracker import get_tracker
-
-        tracker = get_tracker()
+        tracker = OperationTracker()
 
         import_id = tracker.record_import(
             type(

@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from quantrix.dag.tracker import reset_tracker
 from quantrix.server.app import app
 
 
 def test_import_plan_execute_interpret_report_export_contract() -> None:
-    reset_tracker()
     client = TestClient(app)
     csv = (
         b"score,group\n"
@@ -93,12 +91,10 @@ def test_import_plan_execute_interpret_report_export_contract() -> None:
         "/api/report/generate",
         json={
             "title": "Golden Pipeline",
-            "sections": [
-                {
-                    "heading": method,
-                    "interpretation": interpretation["detailed"],
-                }
-            ],
+            "dataset_id": dataset_id,
+            "method_name": method,
+            "dependent": dependent,
+            "independents": independents,
         },
     )
     assert report.status_code == 200
